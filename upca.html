@@ -1,0 +1,4845 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Fish Classroom</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Patrick+Hand&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Be Vietnam Pro', sans-serif;
+      --font-hand: 'Patrick Hand', cursive, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-display);
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 26%, #dcfce7 52%, #15803d 100%);
+      color: #1e293b;
+      user-select: none;
+    }
+
+    .game-shell {
+      max-width: 1664px;
+    }
+
+    /* Bảng gỗ tre đồng quê */
+    .bamboo-panel {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      border: 3px solid #92400e;
+      box-shadow: 0 6px 0 #78350f, 0 12px 24px rgba(69, 26, 3, 0.25);
+    }
+
+    .bamboo-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.15s ease;
+      box-shadow: 0 3px 0 rgba(69, 26, 3, 0.45);
+    }
+
+    .bamboo-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    .bamboo-btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 rgba(69, 26, 3, 0.45);
+    }
+
+    .bamboo-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Khung sân chơi ao làng */
+    #pondWrapper {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 155px);
+      min-height: 440px;
+      max-height: 820px;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 4px solid #78350f;
+      box-shadow:
+        0 10px 0 #451a03,
+        0 20px 45px rgba(15, 23, 42, 0.35),
+        inset 0 0 30px rgba(6, 78, 59, 0.35);
+      background: #0f766e;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    @media (max-width: 640px) {
+      #pondWrapper {
+        height: calc(100vh - 205px);
+        min-height: 390px;
+        border-radius: 20px;
+      }
+    }
+
+    #pondCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Hiệu ứng bật bảng kết quả học sinh */
+    @keyframes boardDrop {
+      0% {
+        opacity: 0;
+        transform: scale(0.65) translateY(-30px) rotate(-2deg);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.04) translateY(4px) rotate(1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0) rotate(0deg);
+      }
+    }
+
+    .winner-board-anim {
+      animation: boardDrop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    #resultModal .winner-board-anim {
+      width: 83.333333%;
+      max-width: 896px;
+      max-height: 75vh;
+      zoom: 1.2;
+    }
+
+    .answer-timer {
+      position: relative;
+      width: 91px;
+      height: 91px;
+      flex: 0 0 91px;
+      color: #4338ca;
+    }
+
+    .question-prompt {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #3730a3;
+    }
+
+    .question-prompt sub,
+    #quizOptionsContainer sub,
+    #shortAnswerHintText sub {
+      font-size: 0.72em;
+      line-height: 0;
+      vertical-align: sub;
+    }
+
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      align-items: center;
+      margin: 0 0.1em;
+      font-size: 0.9em;
+      line-height: 1;
+    }
+
+    .fraction-numerator {
+      border-bottom: 1px solid currentColor;
+      padding: 0 0.12em 0.06em;
+    }
+
+    .fraction-denominator {
+      padding: 0.06em 0.12em 0;
+    }
+
+    @media (min-width: 640px) {
+      .question-prompt {
+        font-size: 1.2rem;
+      }
+    }
+
+    .answer-timer-panel {
+      position: absolute;
+      top: 0.75rem;
+      right: 1rem;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      pointer-events: none;
+    }
+
+    .answer-timer-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      min-width: 2rem;
+    }
+
+    .answer-timer-adjust {
+      width: 1.65rem;
+      height: 1.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #92400e;
+      border-radius: 0.5rem;
+      background: #fef3c7;
+      color: #78350f;
+      font-size: 1rem;
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 640px) {
+      .answer-timer-panel {
+        top: 0.5rem;
+        right: 0.5rem;
+        transform: scale(0.78);
+        transform-origin: top right;
+      }
+
+      .answer-timer-title {
+        max-width: calc(100% - 110px);
+        margin-right: auto;
+        gap: 0.25rem;
+        padding: 0.2rem 0.4rem;
+        overflow: hidden;
+        font-size: 0.55rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .answer-timer-adjust:hover:not(:disabled) {
+      background: #fde68a;
+    }
+
+    .answer-timer-adjust:disabled {
+      opacity: 0.45;
+    }
+
+    .answer-timer-duration {
+      color: #78350f;
+      font-size: 0.7rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .answer-timer-water {
+      position: absolute;
+      inset: 7px;
+      overflow: hidden;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #86efac 0%, #22c55e 52%, #047857 100%);
+      z-index: 1;
+    }
+
+    .answer-timer-water::before,
+    .answer-timer-water::after {
+      content: "";
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid rgba(236, 253, 245, 0.8);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: answerWaterRipple 2.4s ease-out infinite;
+    }
+
+    .answer-timer-water::before {
+      animation-delay: -1.2s;
+    }
+
+    @keyframes answerWaterRipple {
+      from {
+        opacity: 0.75;
+        transform: translate(-50%, -50%) scale(0.45);
+      }
+      to {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.8);
+      }
+    }
+
+    .answer-timer-wave {
+      position: absolute;
+      top: 29%;
+      left: -40%;
+      width: 180%;
+      height: 95%;
+      border-radius: 43%;
+      background: rgba(220, 252, 231, 0.44);
+      animation: answerWaterDrift 4.5s ease-in-out infinite alternate;
+    }
+
+    .answer-timer-wave + .answer-timer-wave {
+      top: 44%;
+      background: rgba(5, 150, 105, 0.34);
+      animation-duration: 6s;
+      animation-direction: alternate-reverse;
+    }
+
+    @keyframes answerWaterDrift {
+      from {
+        transform: translateX(-8%) rotate(-5deg);
+      }
+      to {
+        transform: translateX(10%) rotate(8deg);
+      }
+    }
+
+    .answer-timer svg {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      filter: drop-shadow(0 3px 2px rgba(69, 26, 3, 0.18));
+    }
+
+    .answer-timer-track,
+    .answer-timer-progress {
+      fill: none;
+      stroke-width: 8;
+    }
+
+    .answer-timer-track {
+      stroke: rgba(236, 253, 245, 0.82);
+    }
+
+    .answer-timer-progress {
+      stroke: #fef08a;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 0;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.2s linear, stroke 0.2s ease;
+    }
+
+    .answer-timer[data-state="urgent"] .answer-timer-progress,
+    .answer-timer[data-state="expired"] .answer-timer-progress {
+      stroke: #e11d48;
+    }
+
+    .answer-timer[data-state="complete"] .answer-timer-progress {
+      stroke: #bbf7d0;
+    }
+
+    .answer-timer-content {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .answer-timer-wave,
+      .answer-timer-water::before,
+      .answer-timer-water::after {
+        animation-duration: 12s;
+      }
+    }
+
+    /* Pháo giấy chúc mừng */
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      pointer-events: none;
+      z-index: 90;
+      border-radius: 3px;
+      animation: confettiDrop var(--dur, 2.3s) ease-out forwards;
+    }
+
+    @keyframes confettiDrop {
+      0% {
+        transform: translateY(0) rotate(0deg) translateX(0);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(105vh) rotate(var(--rot, 620deg)) translateX(var(--dx, 50px));
+        opacity: 0;
+      }
+    }
+
+    #penaltyIcon.pose-gif {
+      width: calc(10.08rem * 9 / 16);
+    }
+
+    @media (min-width: 640px) {
+      #penaltyIcon.pose-gif {
+        width: calc(11.52rem * 9 / 16);
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+  <!-- Thanh điều khiển đồng quê trên cùng -->
+  <header class="game-shell w-full mx-auto px-2.5 sm:px-5 pt-2.5 sm:pt-3 pb-2 z-20">
+    <div class="bamboo-panel rounded-2xl sm:rounded-3xl px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Thương hiệu trò chơi -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-700 border-2 border-amber-900 flex items-center justify-center shadow shrink-0">
+          <!-- Biểu tượng nón lá & nơm tre -->
+          <svg viewBox="0 0 48 48" class="w-8 h-8" aria-hidden="true">
+            <polygon points="24,6 6,24 42,24" fill="#fde047" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M12 24 Q24 29 36 24" fill="none" stroke="#92400e" stroke-width="2" />
+            <path d="M16 30 L12 42 L36 42 L32 30 Z" fill="#d97706" stroke="#78350f" stroke-width="2" />
+            <line x1="20" y1="30" x2="18" y2="42" stroke="#78350f" stroke-width="1.5" />
+            <line x1="24" y1="30" x2="24" y2="42" stroke="#78350f" stroke-width="1.5" />
+            <line x1="28" y1="30" x2="30" y2="42" stroke="#78350f" stroke-width="1.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-2xl font-black text-amber-950 tracking-tight truncate">
+            Lucky Fish Classroom <span class="text-emerald-800 hidden md:inline">• Vietnamese Village Pond</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs font-semibold text-amber-900/90 truncate">
+            Rê chuột dẫn bác nông dân lội ao, bấm vào cá để ụp nơm tre hoặc chọn "Úp ngẫu nhiên"!
+          </p>
+        </div>
+      </div>
+
+      <!-- Cụm nút chức năng lớp học -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button
+          id="randomCatchBtn"
+          type="button"
+          class="bamboo-btn px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white border-2 border-amber-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>🧺</span>
+          <span>Úp ngẫu nhiên</span>
+        </button>
+
+        <button
+          id="toggleHideNamesBtn"
+          type="button"
+          class="bamboo-btn px-3 py-2 rounded-xl bg-emerald-700 text-white border-2 border-emerald-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+          title="Chuyển đổi ẩn hoặc hiện tên học sinh trên từng con cá"
+        >
+          <span id="hideNamesIcon">🙈</span>
+          <span id="hideNamesLabel">Ẩn tên cá</span>
+        </button>
+
+        <button
+          id="toggleNoRepeatBtn"
+          type="button"
+          class="bamboo-btn px-3 py-2 rounded-xl bg-teal-700 text-white border-2 border-teal-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+          title="Cá đã úp trúng sẽ bỏ vào giỏ tre bên bờ ao"
+        >
+          <span id="noRepeatIcon">🧺</span>
+          <span id="noRepeatLabel">Không trùng: Bật</span>
+        </button>
+
+        <button
+          id="openRosterBtn"
+          type="button"
+          class="bamboo-btn px-3 py-2 rounded-xl bg-amber-100 hover:bg-white text-amber-950 border-2 border-amber-900 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>📋</span>
+          <span>Lớp (<span id="currentClassBadge">5A</span> • <span id="totalStudentsBadge">0</span>)</span>
+        </button>
+
+        <button
+          id="openQuizBtn"
+          type="button"
+          class="bamboo-btn px-3 py-2 rounded-xl bg-indigo-700 text-white border-2 border-indigo-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+          title="Quản lý ngân hàng câu hỏi (ABCD, Đúng/Sai, Trả lời ngắn) & tải/up file mẫu"
+        >
+          <span>❓</span>
+          <span>Câu hỏi (<span id="totalQuestionsBadge">9</span>)</span>
+        </button>
+
+        <button
+          id="resetTurnBtn"
+          type="button"
+          class="bamboo-btn px-3 py-2 rounded-xl bg-rose-600 text-white border-2 border-rose-950 font-bold text-xs sm:text-sm flex items-center gap-1 cursor-pointer"
+          title="Thả toàn bộ cá từ giỏ tre trở lại ao"
+        >
+          <span>↺</span>
+          <span class="hidden sm:inline">Reset lượt</span>
+        </button>
+
+        <button
+          id="soundBtn"
+          type="button"
+          class="bamboo-btn px-2.5 py-2 rounded-xl bg-sky-700 text-white border-2 border-sky-950 font-bold text-xs sm:text-sm cursor-pointer"
+          title="Bật/tắt âm thanh đồng quê"
+        >
+          <span id="soundIcon">🔊</span>
+        </button>
+
+        <button
+          id="musicBtn"
+          type="button"
+          class="bamboo-btn px-2.5 py-2 rounded-xl bg-violet-700 text-white border-2 border-violet-950 font-bold text-xs sm:text-sm cursor-pointer"
+          title="Quản lý và chọn nhạc nền đã lưu"
+        >
+          <span id="musicIcon">🎵</span>
+        </button>
+
+        <input id="musicFileInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" multiple class="hidden" />
+        <audio id="backgroundMusic" loop preload="none"></audio>
+        <audio id="wrongAnswerAudio" src="audio/wrong-answer.mp3" preload="auto"></audio>
+        <audio id="correctAnswerAudio" src="audio/correct-answer.mp3" preload="auto"></audio>
+        <audio id="countdownTickAudio" src="audio/countdown-tick.mp3" preload="auto"></audio>
+        <audio id="countdownExpiredAudio" src="audio/countdown-expired.mp3" preload="auto"></audio>
+
+        <button
+          id="fullscreenBtn"
+          type="button"
+          class="bamboo-btn px-2.5 py-2 rounded-xl bg-stone-700 text-white border-2 border-stone-950 font-bold text-xs sm:text-sm cursor-pointer"
+          title="Toàn màn hình trình chiếu"
+        >
+          <span id="fullscreenIcon">⛶</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh trạng thái / thông báo nhanh -->
+    <div id="toastBar" class="hidden mt-2 px-4 py-1.5 rounded-xl bg-amber-900 text-amber-100 border border-amber-400 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md">
+      <span id="toastText"></span>
+      <button id="closeToastBtn" type="button" class="ml-3 text-amber-300 hover:text-white font-black cursor-pointer">✕</button>
+    </div>
+  </header>
+
+  <!-- Khu vực ao làng chính -->
+  <main class="game-shell flex-1 w-full mx-auto px-2.5 sm:px-5 pb-3 flex flex-col justify-center">
+    <div id="pondWrapper">
+      <canvas id="pondCanvas"></canvas>
+
+      <!-- Thẻ thông tin nhỏ góc trên bên phải của ao -->
+      <div class="pointer-events-none absolute top-3 right-3 bg-amber-950/75 backdrop-blur-sm text-amber-100 border border-amber-400/50 rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-3 shadow-lg">
+        <span>🐟 Trong ao: <strong id="inPondStat" class="text-yellow-300">0</strong></span>
+        <span class="opacity-40">|</span>
+        <span>🧺 Trong giỏ: <strong id="inBasketStat" class="text-emerald-300">0</strong></span>
+      </div>
+
+      <!-- Hướng dẫn nhỏ góc dưới bên trái -->
+      <div class="pointer-events-none absolute bottom-2.5 left-3 hidden sm:flex items-center gap-2 bg-emerald-950/70 backdrop-blur-sm text-emerald-100 border border-emerald-400/40 rounded-xl px-3 py-1 text-xs font-semibold">
+        <span>💡 Mẹo: Bấm trực tiếp vào con cá đang bơi hoặc bấm mặt nước để bác nông dân ụp nơm!</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bảng gỗ/tre công bố học sinh bị úp trúng -->
+  <div
+    id="resultModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="caughtStudentName"
+  >
+    <div class="winner-board-anim relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-[30px] bg-gradient-to-b from-amber-100 via-amber-50 to-orange-100 border-4 border-amber-900 shadow-[0_12px_0_#451a03,0_25px_50px_rgba(0,0,0,0.5)] p-4 sm:p-5 text-center">
+      <aside class="answer-timer-panel" aria-label="Đồng hồ đếm ngược trả lời">
+        <div id="answerTimer" class="answer-timer" data-state="thinking" role="timer" aria-live="polite" aria-label="Đang suy nghĩ">
+          <div class="answer-timer-water" aria-hidden="true">
+            <span class="answer-timer-wave"></span>
+            <span class="answer-timer-wave"></span>
+          </div>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="answer-timer-track" cx="50" cy="50" r="45"></circle>
+            <circle id="answerTimerProgress" class="answer-timer-progress" cx="50" cy="50" r="45"></circle>
+          </svg>
+          <div class="answer-timer-content">
+            <span id="answerTimerFace" class="text-xl" aria-hidden="true">💭</span>
+            <span id="answerTimerValue" class="mt-0.5 text-base font-black text-white drop-shadow-md"></span>
+          </div>
+        </div>
+        <div class="answer-timer-controls" aria-label="Điều chỉnh thời gian trả lời">
+          <button id="decreaseAnswerTimeBtn" type="button" class="answer-timer-adjust" aria-label="Giảm thời gian 5 giây" title="Giảm 5 giây">−</button>
+          <span id="answerTimerDuration" class="answer-timer-duration" aria-live="polite">30s</span>
+          <button id="increaseAnswerTimeBtn" type="button" class="answer-timer-adjust" aria-label="Tăng thời gian 5 giây" title="Tăng 5 giây">+</button>
+        </div>
+        <span id="answerTimerLabel" class="sr-only">Suy nghĩ 3 giây</span>
+      </aside>
+
+      <div class="answer-timer-title inline-flex items-center gap-2 px-4 py-1 rounded-full bg-red-600 text-amber-100 border-2 border-amber-950 font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow">
+        <span>🎉</span>
+        <span>Ùm! Nơm Úp Trúng Cá Rồi!</span>
+      </div>
+
+      <!-- Đinh tre trang trí 4 góc -->
+      <span class="absolute top-3 left-3 w-3.5 h-3.5 rounded-full bg-amber-800 border border-amber-950"></span>
+      <span class="absolute top-3 right-3 w-3.5 h-3.5 rounded-full bg-amber-800 border border-amber-950"></span>
+      <span class="absolute bottom-3 left-3 w-3.5 h-3.5 rounded-full bg-amber-800 border border-amber-950"></span>
+      <span class="absolute bottom-3 right-3 w-3.5 h-3.5 rounded-full bg-amber-800 border border-amber-950"></span>
+
+      <!-- Hình vẽ phóng to chú cá vừa bắt được -->
+      <div class="my-1.5 flex flex-col items-center justify-center">
+        <canvas id="caughtFishPreview" width="180" height="96" class="mx-auto h-[86px] drop-shadow-md"></canvas>
+        <span id="caughtFishSpecies" class="text-xs font-extrabold uppercase tracking-wide text-amber-800 bg-amber-200/80 px-3 py-0.5 rounded-full border border-amber-700/40">
+          Cá Chép Vàng
+        </span>
+      </div>
+
+      <!-- Tên học sinh nổi bật -->
+      <h2 id="caughtStudentName" class="text-2xl sm:text-4xl font-black text-amber-950 tracking-tight drop-shadow-sm">
+        Nguyễn Minh Anh
+      </h2>
+      <p id="resultSubInfo" class="mt-1 text-xs sm:text-sm font-bold text-amber-900/85">
+        Trả lời đúng: loại khỏi ao. Trả lời sai: nhận thử thách vui.
+      </p>
+
+      <!-- Khung câu hỏi khi úp trúng cá -->
+      <div id="questionBox" class="mt-2 rounded-2xl bg-white/90 border-2 border-amber-800/40 p-2.5 text-left space-y-1.5 shadow-inner">
+        <div class="flex items-center justify-between gap-2">
+          <span id="questionTag" class="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300">
+            Trắc nghiệm ABCD
+          </span>
+          <button
+            id="nextQuestionBtn"
+            type="button"
+            class="text-xs font-extrabold text-indigo-700 hover:text-indigo-950 underline cursor-pointer"
+          >
+            Đổi câu hỏi khác 🔄
+          </button>
+        </div>
+        <p id="questionPromptText" class="question-prompt leading-snug"></p>
+
+        <!-- Lựa chọn trắc nghiệm / Đúng-Sai (nếu câu hỏi có đáp án) -->
+        <div id="quizOptionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
+
+        <!-- Ô nhập câu trả lời ngắn (nếu câu hỏi dạng trả lời ngắn) -->
+        <div id="shortAnswerContainer" class="hidden pt-1 space-y-2">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="shortAnswerInput"
+              type="text"
+              placeholder="Nhập câu trả lời ngắn gọn..."
+              class="flex-1 rounded-xl bg-white border-2 border-amber-800 focus:border-indigo-700 focus:outline-none px-3 py-2 text-xs sm:text-sm font-bold text-amber-950"
+            />
+            <button
+              id="checkShortAnswerBtn"
+              type="button"
+              class="bamboo-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white border-2 border-indigo-950 font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+            >
+              Kiểm tra đáp án
+            </button>
+          </div>
+          <div id="shortAnswerHintWrap" class="hidden text-[11px] sm:text-xs font-bold text-amber-900/85 flex items-center justify-between gap-2">
+            <span id="shortAnswerHintText"></span>
+            <button
+              id="revealShortAnswerBtn"
+              type="button"
+              class="underline text-indigo-800 hover:text-indigo-950 font-extrabold cursor-pointer shrink-0"
+            >
+              Xem đáp án chuẩn
+            </button>
+          </div>
+        </div>
+
+        <!-- Xác nhận kết quả câu hỏi mở -->
+        <div id="openPenaltyActionWrap" class="hidden pt-1 flex flex-wrap justify-end gap-2">
+          <button
+            id="triggerOpenCorrectBtn"
+            type="button"
+            class="bamboo-btn px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-500 font-bold text-xs cursor-pointer"
+          >
+            ✓ Trả lời đúng
+          </button>
+          <button
+            id="triggerOpenPenaltyBtn"
+            type="button"
+            class="bamboo-btn px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-500 font-bold text-xs cursor-pointer"
+          >
+            🎭 Trả lời chưa đúng — Nhận thử thách vui
+          </button>
+        </div>
+
+        <!-- Phản hồi kết quả trả lời câu hỏi -->
+        <div id="questionFeedback" class="hidden rounded-xl px-3 py-2 text-xs sm:text-sm font-bold"></div>
+
+        <!-- Thẻ thử thách vui khi trả lời sai -->
+        <div id="penaltyBox" class="hidden rounded-2xl border-2 border-rose-500 bg-gradient-to-r from-rose-100 via-orange-100 to-amber-100 p-3 shadow-sm">
+          <div class="flex items-start gap-3">
+            <div id="penaltyIcon" class="w-[10.08rem] h-[10.08rem] sm:w-[11.52rem] sm:h-[11.52rem] shrink-0 rounded-2xl border-2 border-rose-700 bg-white/90 flex items-center justify-center shadow-sm overflow-hidden" aria-label="Hình mẫu tạo dáng">
+              <span class="text-4xl" aria-hidden="true">🎭</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black uppercase tracking-wide text-rose-800">Thử thách vui tạo dáng</span>
+                <button
+                  id="rerollPenaltyBtn"
+                  type="button"
+                  class="text-xs font-extrabold text-rose-800 hover:text-rose-950 underline cursor-pointer shrink-0"
+                >
+                  Đổi 🎲
+                </button>
+              </div>
+              <p id="penaltyText" class="mt-1 text-[1.2675rem] sm:text-[1.47875rem] font-extrabold text-rose-950 leading-snug"></p>
+              <div id="penaltyPoseHint" class="hidden mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/75 border border-rose-300 px-2.5 py-1 text-[1.161875rem] font-extrabold text-rose-900">
+                <span>👀</span>
+                <span>Cùng làm theo hình minh họa nhé</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Các nút hành động sau khi trả lời câu hỏi -->
+      <div class="mt-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        <button
+          id="releaseFishBtn"
+          type="button"
+          class="bamboo-btn px-4 sm:px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white border-2 border-emerald-950 font-extrabold text-sm sm:text-base flex items-center gap-2 cursor-pointer"
+        >
+          <span>✓</span>
+          <span id="releaseFishLabel">Xác nhận đúng — Loại khỏi ao</span>
+        </button>
+
+        <button
+          id="putInBasketBtn"
+          type="button"
+          class="bamboo-btn px-4 sm:px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white border-2 border-amber-950 font-extrabold text-sm sm:text-base flex items-center gap-2 cursor-pointer"
+        >
+          <span>🎭</span>
+          <span>Hoàn thành thử thách vui — Trả cá về ao</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal quản lý ngân hàng câu hỏi -->
+  <div
+    id="quizModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="quizModalTitle"
+  >
+    <div class="w-full max-w-[74.88rem] rounded-3xl bg-amber-50 border-4 border-amber-900 shadow-2xl overflow-hidden flex flex-col max-h-[96vh]">
+      <div class="relative px-14 py-5 bg-gradient-to-r from-indigo-800 to-indigo-950 text-indigo-100 border-b-2 border-indigo-950">
+        <h2 id="quizModalTitle" class="w-full text-center text-[1.6875rem] sm:text-[2.25rem] font-black uppercase">
+          Ngân Hàng Câu Hỏi
+        </h2>
+        <button
+          id="closeQuizBtn"
+          type="button"
+          class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl bg-indigo-950/60 hover:bg-indigo-950 text-indigo-200 font-black cursor-pointer"
+          aria-label="Đóng"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-3">
+        <div class="flex flex-col gap-2">
+          <span class="text-xs sm:text-sm font-bold text-amber-950">
+            Số câu hỏi hiện có: <strong id="quizModalCountLabel" class="text-indigo-700 text-base">9</strong>
+          </span>
+          <div class="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 whitespace-nowrap">
+            <button
+              id="downloadSampleQuizBtn"
+              type="button"
+              class="bamboo-btn shrink-0 px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-900 font-bold text-xs cursor-pointer"
+            >
+              ⬇️ Tải file mẫu (.txt)
+            </button>
+            <label
+              for="uploadQuizFileInput"
+              class="bamboo-btn shrink-0 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white border border-teal-950 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+            >
+              <span>⬆️ Up file câu hỏi</span>
+            </label>
+            <input
+              id="uploadQuizFileInput"
+              type="file"
+              accept=".txt,.csv,.json,text/plain,text/csv,application/json"
+              class="hidden"
+            />
+            <button
+              id="loadSampleQuizBtn"
+              type="button"
+              class="bamboo-btn shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 text-white border border-indigo-950 font-bold text-xs cursor-pointer"
+            >
+              📋 Nạp câu mẫu
+            </button>
+            <button
+              id="generateAiQuizBtn"
+              type="button"
+              class="bamboo-btn shrink-0 px-3 py-1.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white border border-violet-950 font-bold text-xs cursor-pointer"
+            >
+              ✨ AI soạn dạng đã chọn
+            </button>
+            <button
+              id="clearQuizBtn"
+              type="button"
+              class="bamboo-btn shrink-0 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-900 border border-rose-400 font-bold text-xs cursor-pointer"
+            >
+              🗑️ Xóa trắng
+            </button>
+            <button
+              id="aiQuizSettingsBtn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="aiQuizSettingsPanel"
+              class="bamboo-btn shrink-0 px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-500 font-bold text-xs cursor-pointer"
+              title="Cài đặt Gemini"
+            >
+              ⚙️ Cài đặt AI
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <div class="sm:col-span-3">
+              <label for="aiQuizTopicInput" class="block text-xs font-extrabold text-indigo-950 mb-1">Chủ đề / lớp</label>
+              <input
+                id="aiQuizTopicInput"
+                type="text"
+                placeholder="Ví dụ: Toán lớp 5 - phân số"
+                class="w-full rounded-xl bg-white border border-indigo-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+            <div class="sm:col-span-1">
+              <label for="aiQuizCountInput" class="block text-xs font-extrabold text-indigo-950 mb-1">Số câu mỗi dạng</label>
+              <input
+                id="aiQuizCountInput"
+                type="number"
+                min="1"
+                max="10"
+                value="3"
+                class="w-full rounded-xl bg-white border border-indigo-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+          </div>
+          <fieldset class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-indigo-200 bg-white/70 px-3 py-2">
+            <legend class="px-1 text-xs font-extrabold text-indigo-950">Dạng câu hỏi muốn soạn</legend>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950 cursor-pointer">
+              <input id="aiQuizTypeAbcd" type="checkbox" checked class="accent-indigo-700" />
+              Trắc nghiệm ABCD
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950 cursor-pointer">
+              <input id="aiQuizTypeTf" type="checkbox" checked class="accent-indigo-700" />
+              Đúng / Sai
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950 cursor-pointer">
+              <input id="aiQuizTypeShort" type="checkbox" checked class="accent-indigo-700" />
+              Trả lời ngắn
+            </label>
+          </fieldset>
+          <div id="aiQuizSettingsPanel" class="hidden rounded-xl border border-indigo-200 bg-white/70 p-3 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="aiQuizModelInput" class="block text-xs font-extrabold text-indigo-950 mb-1">Gemini model ID</label>
+                <input
+                  id="aiQuizModelInput"
+                  type="text"
+                  value="gemini-3.6-flash"
+                  class="w-full rounded-xl bg-white border border-indigo-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="aiQuizApiKeyInput" class="block text-xs font-extrabold text-indigo-950 mb-1">Google Gemini API key</label>
+                <input
+                  id="aiQuizApiKeyInput"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Nhập API key từ Google AI Studio"
+                  class="w-full rounded-xl bg-white border border-indigo-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:outline-none"
+                />
+                <p class="mt-1 text-[11px] leading-snug text-indigo-900">
+                  Key được lưu trên trình duyệt này để dùng lần sau (dạng văn bản, không mã hóa). Để trống và rời ô để xóa key đã lưu. Chỉ lưu key trên thiết bị bạn tin cậy.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <textarea
+          id="quizTextarea"
+          rows="13"
+          placeholder="ABCD | Thủ đô Việt Nam là gì? | Hà Nội | Huế | Đà Nẵng | Cần Thơ | A&#10;DS | Cá Trê thường sống ở tầng đáy bùn? | Đúng&#10;NGAN | 15 nhân 4 bằng bao nhiêu? | 60 | Phép nhân nhẩm"
+          class="w-full rounded-2xl bg-white border-2 border-amber-800 focus:border-indigo-700 focus:outline-none p-3.5 text-xs sm:text-sm font-semibold text-stone-900 leading-relaxed"
+        ></textarea>
+
+        <div id="quizWarning" class="hidden px-3.5 py-2 rounded-xl bg-rose-100 border border-rose-400 text-rose-900 text-xs sm:text-sm font-bold"></div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-amber-100 border-t-2 border-amber-300 flex items-center justify-end gap-3">
+        <button
+          id="cancelQuizBtn"
+          type="button"
+          class="bamboo-btn px-4 py-2 rounded-xl bg-stone-200 text-stone-800 border border-stone-400 font-bold text-sm cursor-pointer"
+        >
+          Hủy
+        </button>
+        <button
+          id="saveQuizBtn"
+          type="button"
+          class="bamboo-btn px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 text-white border-2 border-indigo-950 font-extrabold text-sm cursor-pointer"
+        >
+          💾 Lưu Bộ Câu Hỏi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal nhập / chỉnh sửa danh sách lớp -->
+  <div
+    id="rosterModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rosterModalTitle"
+  >
+    <div class="w-full max-w-2xl rounded-3xl bg-amber-50 border-4 border-amber-900 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-800 to-amber-900 text-amber-100 flex items-center justify-between border-b-2 border-amber-950">
+        <div>
+          <h2 id="rosterModalTitle" class="text-lg sm:text-2xl font-black">
+            📋 Quản Lý Học Sinh Theo Lớp
+          </h2>
+          <p class="text-xs sm:text-sm text-amber-200/90">
+            Mỗi lớp lưu riêng danh sách học sinh và giỏ cá đã gọi. Dữ liệu tự động lưu trên máy.
+          </p>
+        </div>
+        <button
+          id="closeRosterBtn"
+          type="button"
+          class="w-9 h-9 rounded-xl bg-amber-950/60 hover:bg-amber-950 text-amber-200 font-black cursor-pointer"
+          aria-label="Đóng"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-3.5">
+        <!-- Chọn hoặc tạo lớp học -->
+        <div class="rounded-2xl bg-amber-100/90 border-2 border-amber-800/40 p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="classSelect" class="text-xs sm:text-sm font-extrabold text-amber-950">
+              Chọn lớp:
+            </label>
+            <select
+              id="classSelect"
+              class="rounded-xl bg-white border-2 border-amber-800 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-amber-950 focus:outline-none cursor-pointer"
+            ></select>
+            <button
+              id="deleteClassBtn"
+              type="button"
+              class="bamboo-btn px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-400 font-bold text-xs cursor-pointer"
+              title="Xóa lớp hiện tại"
+            >
+              Xóa lớp
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input
+              id="newClassNameInput"
+              type="text"
+              maxlength="24"
+              placeholder="Tên lớp mới (VD: 5B)"
+              class="w-36 sm:w-44 rounded-xl bg-white border-2 border-amber-800 px-2.5 py-1.5 text-xs sm:text-sm font-bold text-amber-950 focus:outline-none"
+            />
+            <button
+              id="addClassBtn"
+              type="button"
+              class="bamboo-btn px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white border border-amber-950 font-bold text-xs cursor-pointer"
+            >
+              + Thêm lớp
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs sm:text-sm font-bold text-amber-950">
+            Học sinh lớp <span id="editingClassLabel" class="underline text-amber-900">5A</span>:
+            <strong id="modalCountLabel" class="text-red-700 text-base">0</strong>
+          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="load25SampleBtn"
+              type="button"
+              class="bamboo-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white border border-emerald-950 font-bold text-xs cursor-pointer"
+            >
+              ✨ Nạp 25 học sinh mẫu
+            </button>
+            <button
+              id="clearTextareaBtn"
+              type="button"
+              class="bamboo-btn px-3 py-1.5 rounded-xl bg-rose-100 text-rose-900 border border-rose-400 font-bold text-xs cursor-pointer"
+            >
+              🗑️ Xóa trắng
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="rosterTextarea"
+          rows="9"
+          placeholder="Nhập tên học sinh của lớp này, mỗi dòng 1 tên..."
+          class="w-full rounded-2xl bg-white border-2 border-amber-800 focus:border-emerald-700 focus:outline-none p-3.5 text-sm sm:text-base font-semibold text-stone-900 leading-relaxed"
+        ></textarea>
+
+        <div id="rosterWarning" class="hidden px-3.5 py-2 rounded-xl bg-rose-100 border border-rose-400 text-rose-900 text-xs sm:text-sm font-bold"></div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-amber-100 border-t-2 border-amber-300 flex items-center justify-end gap-3">
+        <button
+          id="cancelRosterBtn"
+          type="button"
+          class="bamboo-btn px-4 py-2 rounded-xl bg-stone-200 text-stone-800 border border-stone-400 font-bold text-sm cursor-pointer"
+        >
+          Hủy
+        </button>
+        <button
+          id="saveRosterBtn"
+          type="button"
+          class="bamboo-btn px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-700 text-white border-2 border-emerald-950 font-extrabold text-sm cursor-pointer"
+        >
+          💾 Lưu Lớp &amp; Thả Cá Xuống Ao
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="musicModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="musicModalTitle"
+  >
+    <div class="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl bg-gradient-to-b from-violet-100 to-white border-4 border-violet-900 shadow-[0_12px_0_#2e1065,0_25px_50px_rgba(0,0,0,0.5)]">
+      <div class="p-4 sm:p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="musicModalTitle" class="text-xl font-black text-violet-950">🎵 Thư viện nhạc</h2>
+            <p class="mt-1 text-sm font-semibold text-violet-800">Nhạc được lưu trên trình duyệt này. Chọn bài để phát.</p>
+          </div>
+          <button id="closeMusicModalBtn" type="button" class="rounded-lg px-2 py-1 text-violet-900 hover:bg-violet-200 font-black" aria-label="Đóng">✕</button>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <span id="musicLibraryCount" class="text-xs font-bold text-violet-800">0 bài nhạc</span>
+          <button id="addMusicBtn" type="button" class="bamboo-btn px-3 py-2 rounded-xl bg-violet-700 text-white border-2 border-violet-950 font-bold text-sm cursor-pointer">
+            ＋ Thêm nhạc
+          </button>
+        </div>
+
+        <div id="musicTrackList" class="mt-3 space-y-2"></div>
+        <p id="musicLibraryEmpty" class="py-6 text-center text-sm font-semibold text-slate-500">Chưa có bài nhạc nào. Hãy thêm file nhạc từ thiết bị.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khung chứa pháo giấy -->
+  <div id="confettiLayer" class="fixed inset-0 pointer-events-none z-[80]" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_CLASSES = "up_ca_dong_que_classes_v1";
+      const STORAGE_CURRENT_CLASS = "up_ca_dong_que_current_class_v1";
+      const STORAGE_PREFS = "up_ca_dong_que_prefs_v2";
+      const STORAGE_QUESTIONS = "up_ca_dong_que_questions_v2";
+      const STORAGE_GEMINI_API_KEY = "up_ca_dong_que_gemini_api_key_v1";
+      const MUSIC_DATABASE = "up_ca_dong_que_music_v1";
+
+      // Danh sách thử thách vui nhộn, lành mạnh dành cho học sinh trả lời sai
+      const PENALTY_LIST = [
+        "Chim bay: Giơ 2 tay tạo tư thế chim bay, bay vòng quanh tại chỗ.",
+        "Vỗ tay theo nhịp: vỗ tay 3 lần rồi giơ hai tay lên cao.",
+        "Bước đi tự tin: bước tại chỗ 3 nhịp, giơ ngón cái và cười tươi.",
+        "Tạo dáng bay: giơ 1 tay lên cao, tay kia duỗi ngang và đứng bằng 1 chân.",
+        "Nhảy múa: đứng nghiêng, co khuỷu tay, nhảy nhẹ 3 nhịp theo nhạc.",
+        "Khỉ leo cây: hai tay giữ đầu, co một chân và giữ thăng bằng trong 3 nhịp.",
+        "Chú cá đang bơi: đứng uốn thân sang 2 bên, 2 tay gập thành vây cá.",
+        "Dáng con ếch: khom người, hai tay chống đầu gối, nhảy nhẹ 3 cái.",
+        "Ngôi sao: đứng dang rộng hai tay và hai chân thành hình chữ X.",
+        "Cây xanh: đứng thẳng, giơ hai tay lên cao làm cành lá đung đưa.",
+        "Người máy: đứng vững, co khuỷu tay vuông góc rồi bước tại chỗ 3 nhịp."
+      ];
+
+      // Bộ câu hỏi mẫu gồm đủ 3 dạng: trắc nghiệm ABCD, Đúng/Sai, Trả lời ngắn
+      const SAMPLE_QUESTIONS = [
+        {
+          type: "abcd",
+          prompt: "Sông Hồng đổ ra biển qua cửa biển nào nổi tiếng ở miền Bắc nước ta?",
+          options: ["Cửa Ba Lạt", "Cửa Đại", "Cửa Soài Rạp", "Cửa Hội"],
+          correctIndex: 0
+        },
+        {
+          type: "abcd",
+          prompt: "Trong các loài cá sau, loài nào thường sống ở tầng đáy bùn và có bộ râu dài?",
+          options: ["Cá Trê", "Cá Trắm Cỏ", "Cá Diếc", "Cá Rô Đồng"],
+          correctIndex: 0
+        },
+        {
+          type: "abcd",
+          prompt: "15 × 4 bằng bao nhiêu?",
+          options: ["45", "50", "60", "75"],
+          correctIndex: 2
+        },
+        {
+          type: "tf",
+          prompt: "Hoa sen là loài hoa gắn liền với hình ảnh ao làng và nét đẹp thanh cao của Việt Nam.",
+          options: ["Đúng", "Sai"],
+          correctIndex: 0
+        },
+        {
+          type: "tf",
+          prompt: "Cá Lóc (cá quả) là loài cá sống hoàn toàn ở đại dương mặn.",
+          options: ["Đúng", "Sai"],
+          correctIndex: 1
+        },
+        {
+          type: "tf",
+          prompt: "1 kilôgam bằng 1000 gam.",
+          options: ["Đúng", "Sai"],
+          correctIndex: 0
+        },
+        {
+          type: "short",
+          prompt: "Thủ đô của nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành phố nào?",
+          acceptedAnswers: ["ha noi", "hà nội", "thanh pho ha noi", "thành phố hà nội"],
+          displayAnswer: "Hà Nội",
+          hint: "Gồm 2 tiếng, bắt đầu bằng chữ H"
+        },
+        {
+          type: "short",
+          prompt: "24 chia cho 6 bằng mấy?",
+          acceptedAnswers: ["4", "bon", "bốn"],
+          displayAnswer: "4",
+          hint: "Số chẵn nhỏ hơn 6"
+        },
+        {
+          type: "short",
+          prompt: "Loài cá nước ngọt Việt Nam thường được ví với câu 'Cá ... cắn câu' là cá gì?",
+          acceptedAnswers: ["ro", "rô", "ca ro", "cá rô", "ca ro dong", "cá rô đồng"],
+          displayAnswer: "Cá rô (cá rô đồng)",
+          hint: "Bắt đầu bằng chữ R"
+        }
+      ];
+
+      // Danh sách mẫu 25 học sinh Việt Nam
+      const SAMPLE_25_STUDENTS = [
+        "Nguyễn Minh Anh",
+        "Trần Gia Huy",
+        "Lê Bảo Ngọc",
+        "Phạm Hoàng Nam",
+        "Vũ Thảo Vy",
+        "Đặng Quốc Bảo",
+        "Hoàng Khánh Linh",
+        "Bùi Đức Minh",
+        "Đỗ Phương Anh",
+        "Ngô Tuệ Lâm",
+        "Dương Nhật Minh",
+        "Lý Hải Yến",
+        "Phan Trọng Nhân",
+        "Tạ Gia Hân",
+        "Hồ Quốc Việt",
+        "Võ Bảo Châu",
+        "Trịnh Minh Khôi",
+        "Đinh Thu Hà",
+        "Lương Anh Khoa",
+        "Mai Phương Thảo",
+        "Hà Đức Anh",
+        "Lưu Gia Bảo",
+        "Chu Ngọc Mai",
+        "Cao Minh Tuấn",
+        "Nguyễn Thanh Trúc"
+      ];
+
+      // 6 loài cá nước ngọt đặc trưng của Việt Nam (tỷ lệ nhỏ gọn ~ 1/5 - 1/4 chiều cao bác nông dân)
+      const FISH_SPECIES = [
+        {
+          id: "ro",
+          label: "Cá Rô Đồng",
+          bodyColor: "#576838",
+          bellyColor: "#d9c87e",
+          finColor: "#3f4c27",
+          stripeColor: "#263015",
+          lengthScale: 0.9,
+          slimness: 0.48,
+          whiskers: "none",
+          spikyDorsal: true
+        },
+        {
+          id: "loc",
+          label: "Cá Lóc (Cá Quả)",
+          bodyColor: "#3e4e2c",
+          bellyColor: "#d6d3c4",
+          finColor: "#27331b",
+          stripeColor: "#141a0d",
+          lengthScale: 1.18,
+          slimness: 0.3,
+          whiskers: "none",
+          flatHead: true
+        },
+        {
+          id: "tre",
+          label: "Cá Trê",
+          bodyColor: "#3b3532",
+          bellyColor: "#8c827a",
+          finColor: "#26211f",
+          stripeColor: "#171412",
+          lengthScale: 1.12,
+          slimness: 0.32,
+          whiskers: "long",
+          flatHead: true
+        },
+        {
+          id: "chep",
+          label: "Cá Chép",
+          bodyColor: "#ea7c1c",
+          bellyColor: "#fde047",
+          finColor: "#c2410c",
+          stripeColor: "#9a3412",
+          lengthScale: 1.02,
+          slimness: 0.44,
+          whiskers: "short"
+        },
+        {
+          id: "diec",
+          label: "Cá Diếc / Cá Rô Phi",
+          bodyColor: "#94a3b8",
+          bellyColor: "#f1f5f9",
+          finColor: "#e11d48",
+          stripeColor: "#475569",
+          lengthScale: 0.92,
+          slimness: 0.47,
+          whiskers: "none"
+        },
+        {
+          id: "tram",
+          label: "Cá Trắm Cỏ",
+          bodyColor: "#4d7c5b",
+          bellyColor: "#dcfce7",
+          finColor: "#2e523a",
+          stripeColor: "#1e3a28",
+          lengthScale: 1.16,
+          slimness: 0.35,
+          whiskers: "none"
+        }
+      ];
+
+      // Trạng thái toàn cục của trò chơi
+      const state = {
+        classes: {}, // { [className]: { students: string[], basketNames: string[] } }
+        currentClass: "5A",
+        students: [],
+        questions: [],
+        correctlyAnsweredQuestions: new Set(),
+        basketNames: [], // Danh sách tên học sinh đã bỏ vào giỏ tre của lớp hiện tại
+        hideNames: false, // Ẩn tên cá trước khi úp
+        noRepeat: true, // Không gọi trùng (mặc định đưa vào giỏ)
+        soundOn: true,
+        musicOn: true,
+        selectedMusicId: null,
+        fishes: [], // Các đối tượng cá đang bơi trong ao
+        lilyPads: [], // Lá sen & hoa sen trang trí
+        waterHyacinths: [], // Cụm bèo tây trôi nổi
+        ripples: [], // Vòng sóng lan tỏa trên mặt nước
+        splashes: [], // Giọt nước & bọt tung tóe
+        bambooStalks: [], // Bụi tre bên bờ ao
+        activeCaughtFish: null, // Con cá vừa úp trúng
+        currentQuestion: null, // Câu hỏi đang hiển thị cho học sinh bị úp trúng
+        currentPenalty: "", // Thử thách hiện tại nếu trả lời sai
+        answeredCorrectly: false, // Đã trả lời đúng câu hỏi hay chưa
+        answeredWrong: false, // Đã trả lời sai hoặc hết giờ
+        answerTimer: {
+          delayId: null,
+          intervalId: null,
+          endsAt: 0,
+          durationSeconds: 30,
+          remainingSeconds: 30,
+          phase: "idle"
+        },
+        randomHunt: {
+          active: false,
+          timer: 0,
+          duration: 2.3,
+          waypointTimer: 0,
+          targetFish: null
+        }
+      };
+
+      // Trạng thái nhân vật bác nông dân cầm nơm
+      const farmer = {
+        x: 300,
+        y: 260,
+        targetX: 300,
+        targetY: 260,
+        facing: 1, // 1: quay phải, -1: quay trái
+        walkPhase: 0,
+        speed: 320,
+        action: "idle", // "idle" | "rushing" | "raising" | "slamming" | "trapped"
+        actionTimer: 0,
+        nomLift: 0, // Độ cao nâng nơm (0 = ngang hông, 1 = giơ cao chuẩn bị úp, -0.35 = ấn mạnh xuống nước)
+        pendingTargetPos: null,
+        pendingFish: null,
+        stepRippleTimer: 0
+      };
+
+      // Hệ thống âm thanh đồng quê bằng Web Audio API
+      const Sound = {
+        ctx: null,
+        init() {
+          if (!state.soundOn) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        playAnswerAudio(result) {
+          if (!state.soundOn) return;
+          const label = result === "correct" ? "đúng" : "sai";
+          const audio = document.getElementById(
+            result === "correct" ? "correctAnswerAudio" : "wrongAnswerAudio"
+          );
+          if (!audio) {
+            showToast(`Không tìm thấy tệp âm thanh trả lời ${label}.`);
+            return;
+          }
+          audio.pause();
+          if (audio.currentTime > 0) audio.currentTime = 0;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              showToast(`Không thể phát âm thanh trả lời ${label}. Hãy kiểm tra thư mục audio.`);
+            });
+          }
+        },
+        playCountdownTick() {
+          if (!state.soundOn) return;
+          const audio = document.getElementById("countdownTickAudio");
+          if (!audio) {
+            showToast("Không tìm thấy tệp âm thanh nhịp đồng hồ.");
+            return;
+          }
+          audio.pause();
+          audio.currentTime = 0;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              showToast("Không thể phát âm thanh nhịp đồng hồ. Hãy kiểm tra thư mục audio.");
+            });
+          }
+        },
+        playCountdownExpired() {
+          if (!state.soundOn) return;
+          const audio = document.getElementById("countdownExpiredAudio");
+          if (!audio) {
+            showToast("Không tìm thấy tệp chuông hết giờ.");
+            return;
+          }
+          audio.pause();
+          audio.currentTime = 0;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              showToast("Không thể phát chuông hết giờ. Hãy kiểm tra thư mục audio.");
+            });
+          }
+        },
+        // Tiếng nước khỏa nhẹ khi lội ao
+        playWade() {
+          const ctx = this.init();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(220 + Math.random() * 60, now);
+            osc.frequency.exponentialRampToValueAtTime(130, now + 0.09);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } catch (e) {}
+        },
+        // Phát tệp âm thanh riêng khi trả lời sai
+        playWrongAnswer() {
+          this.playAnswerAudio("wrong");
+        },
+        // Tiếng "Ùm!" mạnh mẽ kèm bọt nước khi nơm úp xuống ao
+        playNomSlam(hitFish) {
+          const ctx = this.init();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+
+            // 1. Tiếng "Ùm!" trầm ấm của nơm úp xuống mặt nước
+            const drum = ctx.createOscillator();
+            const drumGain = ctx.createGain();
+            drum.type = "sine";
+            drum.frequency.setValueAtTime(175, now);
+            drum.frequency.exponentialRampToValueAtTime(52, now + 0.34);
+            drumGain.gain.setValueAtTime(0.42, now);
+            drumGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+            drum.connect(drumGain);
+            drumGain.connect(ctx.destination);
+            drum.start(now);
+            drum.stop(now + 0.37);
+
+            // 2. Tiếng nước bắn tung tóe (lọc nhiễu trắng)
+            const bufferSize = Math.floor(ctx.sampleRate * 0.32);
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(750, now);
+            filter.frequency.exponentialRampToValueAtTime(1600, now + 0.25);
+            filter.Q.value = 1.4;
+
+            const splashGain = ctx.createGain();
+            splashGain.gain.setValueAtTime(0.32, now);
+            splashGain.gain.exponentialRampToValueAtTime(0.005, now + 0.32);
+
+            noise.connect(filter);
+            filter.connect(splashGain);
+            splashGain.connect(ctx.destination);
+            noise.start(now);
+
+            // 3. Nếu úp trúng cá: thêm tiếng cá quẫy bùm bụp trong nơm
+            if (hitFish) {
+              [0.18, 0.32, 0.45].forEach((offset, idx) => {
+                const pop = ctx.createOscillator();
+                const pGain = ctx.createGain();
+                pop.type = "triangle";
+                pop.frequency.setValueAtTime(310 + idx * 70, now + offset);
+                pop.frequency.exponentialRampToValueAtTime(520 + idx * 80, now + offset + 0.08);
+                pGain.gain.setValueAtTime(0.18, now + offset);
+                pGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+                pop.connect(pGain);
+                pGain.connect(ctx.destination);
+                pop.start(now + offset);
+                pop.stop(now + offset + 0.1);
+              });
+            }
+          } catch (e) {}
+        },
+        // Tiếng reo hò & vỗ tay chúc mừng học sinh được gọi
+        playCelebrate() {
+          const ctx = this.init();
+          if (!ctx) return;
+          try {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, i) => {
+              const t = ctx.currentTime + i * 0.085;
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.3);
+            });
+
+            // Tiếng vỗ tay rào rào nhẹ
+            for (let c = 0; c < 6; c++) {
+              const t = ctx.currentTime + 0.12 + c * 0.09;
+              const len = Math.floor(ctx.sampleRate * 0.07);
+              const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let j = 0; j < len; j++) {
+                d[j] = (Math.random() * 2 - 1) * Math.exp(-j / (len * 0.3));
+              }
+              const src = ctx.createBufferSource();
+              src.buffer = buf;
+              const bp = ctx.createBiquadFilter();
+              bp.type = "bandpass";
+              bp.frequency.value = 1200 + (c % 3) * 300;
+              const cg = ctx.createGain();
+              cg.gain.setValueAtTime(0.14, t);
+              cg.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+              src.connect(bp);
+              bp.connect(cg);
+              cg.connect(ctx.destination);
+              src.start(t);
+            }
+          } catch (e) {}
+        },
+        // Phát tệp âm thanh riêng khi trả lời đúng
+        playCorrectAnswer() {
+          this.playAnswerAudio("correct");
+        }
+      };
+
+      // Nhạc nền nhẹ nhàng tạo bằng Web Audio API (không cần file nhạc ngoài)
+      const Music = {
+        timer: null,
+        step: 0,
+        active: false,
+        tracks: [],
+        dbPromise: null,
+        libraryReady: null,
+
+        openDatabase() {
+          if (this.dbPromise) return this.dbPromise;
+          if (!window.indexedDB) {
+            return Promise.reject(new Error("Trình duyệt này không hỗ trợ lưu thư viện nhạc."));
+          }
+          this.dbPromise = new Promise((resolve, reject) => {
+            const request = window.indexedDB.open(MUSIC_DATABASE, 1);
+            request.onupgradeneeded = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains("tracks")) {
+                db.createObjectStore("tracks", { keyPath: "id" });
+              }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("Không thể mở thư viện nhạc."));
+          });
+          return this.dbPromise;
+        },
+
+        async loadLibrary() {
+          const db = await this.openDatabase();
+          const records = await new Promise((resolve, reject) => {
+            const request = db.transaction("tracks", "readonly").objectStore("tracks").getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("Không thể đọc thư viện nhạc."));
+          });
+          this.tracks.forEach((track) => URL.revokeObjectURL(track.url));
+          this.tracks = records.map((record) => ({
+            id: record.id,
+            name: record.name,
+            url: URL.createObjectURL(record.blob)
+          }));
+
+          const selected = this.tracks.find((track) => track.id === state.selectedMusicId);
+          const audio = document.getElementById("backgroundMusic");
+          if (selected) {
+            audio.dataset.customTrack = "true";
+            audio.src = selected.url;
+          } else if (state.selectedMusicId) {
+            state.selectedMusicId = null;
+            audio.removeAttribute("src");
+            delete audio.dataset.customTrack;
+            saveData();
+          }
+          renderMusicLibrary();
+        },
+
+        async addFiles(files) {
+          if (this.libraryReady) await this.libraryReady;
+          const db = await this.openDatabase();
+          const addedTracks = Array.from(files).map((file) => ({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            name: file.name,
+            blob: file
+          }));
+          await new Promise((resolve, reject) => {
+            const transaction = db.transaction("tracks", "readwrite");
+            const store = transaction.objectStore("tracks");
+            addedTracks.forEach((track) => store.put(track));
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error || new Error("Không thể lưu nhạc."));
+            transaction.onabort = () => reject(transaction.error || new Error("Lưu nhạc đã bị hủy."));
+          });
+          addedTracks.forEach((track) => {
+            this.tracks.push({
+              id: track.id,
+              name: track.name,
+              url: URL.createObjectURL(track.blob)
+            });
+          });
+          renderMusicLibrary();
+          await this.selectTrack(addedTracks[0].id);
+          if (addedTracks.length > 1) showToast(`Đã lưu ${addedTracks.length} bài nhạc.`);
+        },
+
+        async selectTrack(id) {
+          const track = this.tracks.find((item) => item.id === id);
+          if (!track) return;
+          this.stop();
+          state.selectedMusicId = track.id;
+          state.musicOn = true;
+          state.soundOn = true;
+          const audio = document.getElementById("backgroundMusic");
+          audio.dataset.customTrack = "true";
+          audio.src = track.url;
+          audio.load();
+          saveData();
+          syncToolbarUI();
+          renderMusicLibrary();
+          this.start();
+          showToast(`Đang phát: ${track.name}`);
+        },
+
+        async deleteTrack(id) {
+          const db = await this.openDatabase();
+          await new Promise((resolve, reject) => {
+            const transaction = db.transaction("tracks", "readwrite");
+            transaction.objectStore("tracks").delete(id);
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error || new Error("Không thể xóa bài nhạc."));
+          });
+          const index = this.tracks.findIndex((track) => track.id === id);
+          if (index < 0) return;
+          const [removedTrack] = this.tracks.splice(index, 1);
+          URL.revokeObjectURL(removedTrack.url);
+          if (state.selectedMusicId === id) {
+            this.stop();
+            state.selectedMusicId = null;
+            const audio = document.getElementById("backgroundMusic");
+            audio.removeAttribute("src");
+            delete audio.dataset.customTrack;
+            saveData();
+            this.start();
+          }
+          renderMusicLibrary();
+        },
+
+        schedulePhrase() {
+          const ctx = Sound.init();
+          if (!ctx || !state.musicOn || !state.soundOn) return;
+
+          const phrases = [
+            [261.63, 329.63, 392.0],
+            [293.66, 392.0, 440.0],
+            [261.63, 349.23, 392.0],
+            [220.0, 329.63, 440.0]
+          ];
+          const chord = phrases[this.step % phrases.length];
+          this.step += 1;
+          const now = ctx.currentTime;
+
+          chord.forEach((frequency, index) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+            osc.type = index === 0 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(frequency, now);
+            filter.type = "lowpass";
+            filter.frequency.value = 1450;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(index === 0 ? 0.018 : 0.012, now + 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 2.9);
+          });
+        },
+
+        start() {
+          if (!state.musicOn || !state.soundOn || this.active) return;
+          const audio = document.getElementById("backgroundMusic");
+          if (audio && audio.dataset.customTrack === "true" && audio.src) {
+            audio.volume = 0.35;
+            audio.play().catch(() => showToast("Không thể phát bài nhạc này. Hãy thử chọn lại bài."));
+            this.active = true;
+            return;
+          }
+          const ctx = Sound.init();
+          if (!ctx) return;
+          this.active = true;
+          this.schedulePhrase();
+          this.timer = window.setInterval(() => this.schedulePhrase(), 3200);
+        },
+
+        stop() {
+          const audio = document.getElementById("backgroundMusic");
+          if (audio) audio.pause();
+          if (this.timer) {
+            window.clearInterval(this.timer);
+            this.timer = null;
+          }
+          this.active = false;
+        }
+      };
+
+      // Các phần tử DOM
+      const dom = {
+        pondWrapper: document.getElementById("pondWrapper"),
+        canvas: document.getElementById("pondCanvas"),
+        randomCatchBtn: document.getElementById("randomCatchBtn"),
+        toggleHideNamesBtn: document.getElementById("toggleHideNamesBtn"),
+        hideNamesIcon: document.getElementById("hideNamesIcon"),
+        hideNamesLabel: document.getElementById("hideNamesLabel"),
+        toggleNoRepeatBtn: document.getElementById("toggleNoRepeatBtn"),
+        noRepeatIcon: document.getElementById("noRepeatIcon"),
+        noRepeatLabel: document.getElementById("noRepeatLabel"),
+        openRosterBtn: document.getElementById("openRosterBtn"),
+        currentClassBadge: document.getElementById("currentClassBadge"),
+        totalStudentsBadge: document.getElementById("totalStudentsBadge"),
+        openQuizBtn: document.getElementById("openQuizBtn"),
+        totalQuestionsBadge: document.getElementById("totalQuestionsBadge"),
+        resetTurnBtn: document.getElementById("resetTurnBtn"),
+        soundBtn: document.getElementById("soundBtn"),
+        soundIcon: document.getElementById("soundIcon"),
+        musicBtn: document.getElementById("musicBtn"),
+        musicIcon: document.getElementById("musicIcon"),
+        musicFileInput: document.getElementById("musicFileInput"),
+        musicModal: document.getElementById("musicModal"),
+        closeMusicModalBtn: document.getElementById("closeMusicModalBtn"),
+        addMusicBtn: document.getElementById("addMusicBtn"),
+        musicTrackList: document.getElementById("musicTrackList"),
+        musicLibraryCount: document.getElementById("musicLibraryCount"),
+        musicLibraryEmpty: document.getElementById("musicLibraryEmpty"),
+        fullscreenBtn: document.getElementById("fullscreenBtn"),
+        fullscreenIcon: document.getElementById("fullscreenIcon"),
+        inPondStat: document.getElementById("inPondStat"),
+        inBasketStat: document.getElementById("inBasketStat"),
+        toastBar: document.getElementById("toastBar"),
+        toastText: document.getElementById("toastText"),
+        closeToastBtn: document.getElementById("closeToastBtn"),
+        resultModal: document.getElementById("resultModal"),
+        caughtFishPreview: document.getElementById("caughtFishPreview"),
+        caughtFishSpecies: document.getElementById("caughtFishSpecies"),
+        caughtStudentName: document.getElementById("caughtStudentName"),
+        resultSubInfo: document.getElementById("resultSubInfo"),
+        questionBox: document.getElementById("questionBox"),
+        answerTimer: document.getElementById("answerTimer"),
+        answerTimerProgress: document.getElementById("answerTimerProgress"),
+        answerTimerFace: document.getElementById("answerTimerFace"),
+        answerTimerValue: document.getElementById("answerTimerValue"),
+        answerTimerLabel: document.getElementById("answerTimerLabel"),
+        answerTimerDuration: document.getElementById("answerTimerDuration"),
+        decreaseAnswerTimeBtn: document.getElementById("decreaseAnswerTimeBtn"),
+        increaseAnswerTimeBtn: document.getElementById("increaseAnswerTimeBtn"),
+        questionTag: document.getElementById("questionTag"),
+        nextQuestionBtn: document.getElementById("nextQuestionBtn"),
+        questionPromptText: document.getElementById("questionPromptText"),
+        quizOptionsContainer: document.getElementById("quizOptionsContainer"),
+        shortAnswerContainer: document.getElementById("shortAnswerContainer"),
+        shortAnswerInput: document.getElementById("shortAnswerInput"),
+        checkShortAnswerBtn: document.getElementById("checkShortAnswerBtn"),
+        shortAnswerHintWrap: document.getElementById("shortAnswerHintWrap"),
+        shortAnswerHintText: document.getElementById("shortAnswerHintText"),
+        revealShortAnswerBtn: document.getElementById("revealShortAnswerBtn"),
+        openPenaltyActionWrap: document.getElementById("openPenaltyActionWrap"),
+        triggerOpenCorrectBtn: document.getElementById("triggerOpenCorrectBtn"),
+        triggerOpenPenaltyBtn: document.getElementById("triggerOpenPenaltyBtn"),
+        questionFeedback: document.getElementById("questionFeedback"),
+        penaltyBox: document.getElementById("penaltyBox"),
+        penaltyIcon: document.getElementById("penaltyIcon"),
+        penaltyPoseHint: document.getElementById("penaltyPoseHint"),
+        rerollPenaltyBtn: document.getElementById("rerollPenaltyBtn"),
+        penaltyText: document.getElementById("penaltyText"),
+        putInBasketBtn: document.getElementById("putInBasketBtn"),
+        releaseFishBtn: document.getElementById("releaseFishBtn"),
+        releaseFishLabel: document.getElementById("releaseFishLabel"),
+        quizModal: document.getElementById("quizModal"),
+        closeQuizBtn: document.getElementById("closeQuizBtn"),
+        cancelQuizBtn: document.getElementById("cancelQuizBtn"),
+        saveQuizBtn: document.getElementById("saveQuizBtn"),
+        downloadSampleQuizBtn: document.getElementById("downloadSampleQuizBtn"),
+        uploadQuizFileInput: document.getElementById("uploadQuizFileInput"),
+        loadSampleQuizBtn: document.getElementById("loadSampleQuizBtn"),
+        generateAiQuizBtn: document.getElementById("generateAiQuizBtn"),
+        aiQuizTopicInput: document.getElementById("aiQuizTopicInput"),
+        aiQuizCountInput: document.getElementById("aiQuizCountInput"),
+        aiQuizTypeAbcd: document.getElementById("aiQuizTypeAbcd"),
+        aiQuizTypeTf: document.getElementById("aiQuizTypeTf"),
+        aiQuizTypeShort: document.getElementById("aiQuizTypeShort"),
+        aiQuizSettingsBtn: document.getElementById("aiQuizSettingsBtn"),
+        aiQuizSettingsPanel: document.getElementById("aiQuizSettingsPanel"),
+        aiQuizModelInput: document.getElementById("aiQuizModelInput"),
+        aiQuizApiKeyInput: document.getElementById("aiQuizApiKeyInput"),
+        clearQuizBtn: document.getElementById("clearQuizBtn"),
+        quizTextarea: document.getElementById("quizTextarea"),
+        quizModalCountLabel: document.getElementById("quizModalCountLabel"),
+        quizWarning: document.getElementById("quizWarning"),
+        rosterModal: document.getElementById("rosterModal"),
+        classSelect: document.getElementById("classSelect"),
+        deleteClassBtn: document.getElementById("deleteClassBtn"),
+        newClassNameInput: document.getElementById("newClassNameInput"),
+        addClassBtn: document.getElementById("addClassBtn"),
+        editingClassLabel: document.getElementById("editingClassLabel"),
+        rosterTextarea: document.getElementById("rosterTextarea"),
+        modalCountLabel: document.getElementById("modalCountLabel"),
+        rosterWarning: document.getElementById("rosterWarning"),
+        closeRosterBtn: document.getElementById("closeRosterBtn"),
+        cancelRosterBtn: document.getElementById("cancelRosterBtn"),
+        saveRosterBtn: document.getElementById("saveRosterBtn"),
+        load25SampleBtn: document.getElementById("load25SampleBtn"),
+        clearTextareaBtn: document.getElementById("clearTextareaBtn"),
+        confettiLayer: document.getElementById("confettiLayer")
+      };
+
+      function renderMusicLibrary() {
+        dom.musicTrackList.replaceChildren();
+        dom.musicLibraryCount.textContent = `${Music.tracks.length} bài nhạc`;
+        dom.musicLibraryEmpty.classList.toggle("hidden", Music.tracks.length > 0);
+
+        Music.tracks.forEach((track) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center gap-2 rounded-xl border-2 border-violet-200 bg-white p-2";
+
+          const playButton = document.createElement("button");
+          playButton.type = "button";
+          playButton.className = "min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm font-bold text-violet-950 hover:bg-violet-100";
+          playButton.textContent = `${state.selectedMusicId === track.id ? "▶ Đang chọn: " : "▶ Phát: "}${track.name}`;
+          playButton.title = track.name;
+          playButton.addEventListener("click", () => {
+            Music.selectTrack(track.id).catch((error) => showToast(error.message));
+          });
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "shrink-0 rounded-lg px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-100";
+          deleteButton.textContent = "Xóa";
+          deleteButton.setAttribute("aria-label", `Xóa ${track.name}`);
+          deleteButton.addEventListener("click", () => {
+            Music.deleteTrack(track.id).catch((error) => showToast(error.message));
+          });
+
+          row.append(playButton, deleteButton);
+          dom.musicTrackList.append(row);
+        });
+      }
+
+      const ctx = dom.canvas.getContext("2d");
+      let canvasWidth = 900;
+      let canvasHeight = 560;
+      let dpr = 1;
+      let lastTime = 0;
+      let globalTime = 0;
+
+      // Chuẩn hóa chuỗi để so sánh đáp án trả lời ngắn
+      function normalizeShortText(str) {
+        return String(str || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[₀-₉]/g, (digit) => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit)))
+          .replace(/\s+/g, " ");
+      }
+
+      // Phân tích chuỗi danh sách học sinh
+      function parseRoster(text) {
+        if (!text || typeof text !== "string") return [];
+        const lines = text
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const seen = new Set();
+        const result = [];
+        for (const name of lines) {
+          if (!seen.has(name)) {
+            seen.add(name);
+            result.push(name);
+          }
+        }
+        return result;
+      }
+
+      // Phân tích một dòng câu hỏi theo các dạng ABCD, Đúng/Sai (DS), Trả lời ngắn (NGAN), hoặc tự luận mở
+      function parseQuestionLine(line) {
+        const cleanLine = String(line || "").trim();
+        if (!cleanLine || cleanLine.startsWith("#") || cleanLine.startsWith("//")) return null;
+
+        const parts = cleanLine.split("|").map((p) => p.trim());
+        const nonEmptyParts = parts.filter((p) => p.length > 0);
+        if (nonEmptyParts.length === 0) return null;
+
+        const firstUpper = parts[0].toUpperCase();
+
+        // 1. Dạng trắc nghiệm ABCD: ABCD | Câu hỏi | A | B | C | D | Đáp án (A-D hoặc 1-4)
+        if (firstUpper === "ABCD" && parts.length >= 4) {
+          const prompt = parts[1];
+          const lastToken = parts[parts.length - 1];
+          const letterMap = { A: 0, B: 1, C: 2, D: 3 };
+          const upperLast = lastToken.toUpperCase();
+          let correctIndex = 0;
+          let rawOptions = [];
+
+          if (Object.prototype.hasOwnProperty.call(letterMap, upperLast)) {
+            correctIndex = letterMap[upperLast];
+            rawOptions = parts.slice(2, parts.length - 1).filter(Boolean);
+          } else {
+            const num = parseInt(lastToken, 10);
+            if (!Number.isNaN(num) && num >= 1 && num <= parts.length - 2) {
+              correctIndex = num - 1;
+              rawOptions = parts.slice(2, parts.length - 1).filter(Boolean);
+            } else {
+              rawOptions = parts.slice(2).filter(Boolean);
+            }
+          }
+
+          if (prompt && rawOptions.length >= 2) {
+            return {
+              type: "abcd",
+              prompt,
+              options: rawOptions.slice(0, 4),
+              correctIndex: Math.max(0, Math.min(rawOptions.slice(0, 4).length - 1, correctIndex))
+            };
+          }
+        }
+
+        // 2. Dạng Đúng / Sai: DS | Câu hỏi | Đúng/Sai (hoặc True/False, 1/2)
+        if ((firstUpper === "DS" || firstUpper === "ĐÚNG/SAI" || firstUpper === "DUNG/SAI") && parts.length >= 2) {
+          const prompt = parts[1];
+          const ansToken = (parts[2] || "Đúng").toLowerCase();
+          const isFalse =
+            ansToken === "sai" ||
+            ansToken === "false" ||
+            ansToken === "2" ||
+            ansToken === "b";
+          if (prompt) {
+            return {
+              type: "tf",
+              prompt,
+              options: ["Đúng", "Sai"],
+              correctIndex: isFalse ? 1 : 0
+            };
+          }
+        }
+
+        // 3. Dạng Trả lời ngắn: NGAN | Câu hỏi | Đáp án chuẩn | Gợi ý (tùy chọn)
+        if ((firstUpper === "NGAN" || firstUpper === "NGẮN" || firstUpper === "SHORT") && parts.length >= 3) {
+          const prompt = parts[1];
+          const answerRaw = parts[2];
+          const hint = parts[3] || "";
+          const acceptedAnswers = answerRaw
+            .split(/[;/]/)
+            .map((a) => normalizeShortText(a))
+            .filter(Boolean);
+          if (prompt && acceptedAnswers.length > 0) {
+            return {
+              type: "short",
+              prompt,
+              acceptedAnswers,
+              displayAnswer: answerRaw,
+              hint
+            };
+          }
+        }
+
+        // 4. Tương thích ngược định dạng cũ: Câu hỏi | Đáp án 1 | Đáp án 2 | ... | Chỉ số (1-n)
+        if (parts.length >= 3) {
+          const prompt = parts[0];
+          const lastNum = parseInt(parts[parts.length - 1], 10);
+          const hasExplicitIndex = !Number.isNaN(lastNum) && lastNum >= 1 && lastNum <= parts.length - 2;
+          const rawOpts = hasExplicitIndex ? parts.slice(1, parts.length - 1) : parts.slice(1);
+          const cleanOpts = rawOpts.filter(Boolean);
+          if (cleanOpts.length >= 2) {
+            const correctIdx = hasExplicitIndex ? lastNum - 1 : 0;
+            return {
+              type: cleanOpts.length === 2 && cleanOpts[0].toLowerCase() === "đúng" ? "tf" : "abcd",
+              prompt,
+              options: cleanOpts.slice(0, 4),
+              correctIndex: Math.max(0, Math.min(cleanOpts.slice(0, 4).length - 1, correctIdx))
+            };
+          }
+        }
+
+        // 5. Câu hỏi mở tự luận
+        return {
+          type: "open",
+          prompt: nonEmptyParts[0],
+          options: []
+        };
+      }
+
+      // Phân tích toàn bộ nội dung văn bản hoặc JSON câu hỏi
+      function parseQuestions(text) {
+        if (!text || typeof text !== "string") return [];
+        const trimmed = text.trim();
+        if (!trimmed) return [];
+
+        // Hỗ trợ cả file JSON mảng câu hỏi nếu giáo viên tải lên
+        if (trimmed.startsWith("[")) {
+          try {
+            const arr = JSON.parse(trimmed);
+            if (Array.isArray(arr)) {
+              const fromJson = [];
+              for (const item of arr) {
+                if (typeof item === "string") {
+                  const q = parseQuestionLine(item);
+                  if (q) fromJson.push(q);
+                } else if (item && typeof item === "object" && item.prompt) {
+                  const qType = item.type || (Array.isArray(item.options) && item.options.length > 0 ? "abcd" : "open");
+                  if (qType === "short") {
+                    const acc = Array.isArray(item.acceptedAnswers)
+                      ? item.acceptedAnswers.map(normalizeShortText).filter(Boolean)
+                      : String(item.answer || "")
+                          .split(/[;/]/)
+                          .map(normalizeShortText)
+                          .filter(Boolean);
+                    fromJson.push({
+                      type: "short",
+                      prompt: String(item.prompt).trim(),
+                      acceptedAnswers: acc,
+                      displayAnswer: item.displayAnswer || item.answer || acc[0] || "",
+                      hint: item.hint ? String(item.hint).trim() : ""
+                    });
+                  } else if (qType === "tf" || qType === "abcd") {
+                    const opts = Array.isArray(item.options) && item.options.length >= 2
+                      ? item.options.slice(0, 4)
+                      : qType === "tf"
+                      ? ["Đúng", "Sai"]
+                      : [];
+                    if (opts.length >= 2) {
+                      fromJson.push({
+                        type: qType,
+                        prompt: String(item.prompt).trim(),
+                        options: opts,
+                        correctIndex: typeof item.correctIndex === "number" ? item.correctIndex : 0
+                      });
+                    }
+                  } else {
+                    fromJson.push({
+                      type: "open",
+                      prompt: String(item.prompt).trim(),
+                      options: []
+                    });
+                  }
+                }
+              }
+              if (fromJson.length > 0) return fromJson;
+            }
+          } catch (e) {}
+        }
+
+        const lines = trimmed.split(/\r?\n/);
+        const parsed = [];
+        for (const line of lines) {
+          const q = parseQuestionLine(line);
+          if (q) parsed.push(q);
+        }
+        return parsed;
+      }
+
+      // Chuyển danh sách câu hỏi thành văn bản dễ chỉnh sửa trong modal
+      function formatQuestionsForEditor(list) {
+        return list
+          .map((q) => {
+            if (q.type === "tf") {
+              const ansLabel = q.correctIndex === 1 ? "Sai" : "Đúng";
+              return `DS | ${q.prompt} | ${ansLabel}`;
+            }
+            if (q.type === "abcd" && Array.isArray(q.options) && q.options.length >= 2) {
+              const letters = ["A", "B", "C", "D"];
+              const idx = Math.max(0, Math.min(q.options.length - 1, q.correctIndex || 0));
+              return `ABCD | ${q.prompt} | ${q.options.join(" | ")} | ${letters[idx]}`;
+            }
+            if (q.type === "short") {
+              const ans = q.displayAnswer || (q.acceptedAnswers && q.acceptedAnswers[0]) || "";
+              return q.hint ? `NGAN | ${q.prompt} | ${ans} | ${q.hint}` : `NGAN | ${q.prompt} | ${ans}`;
+            }
+            return q.prompt;
+          })
+          .join("\n");
+      }
+
+      const CHEMICAL_ELEMENT_SYMBOLS = new Set(
+        "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split(" ")
+      );
+
+      function formatChemicalFormulaSubscripts(text) {
+        const subscriptDigits = {
+          "0": "₀",
+          "1": "₁",
+          "2": "₂",
+          "3": "₃",
+          "4": "₄",
+          "5": "₅",
+          "6": "₆",
+          "7": "₇",
+          "8": "₈",
+          "9": "₉"
+        };
+        const formulaPattern = /(^|[^A-Za-z0-9])((?:[A-Z][a-z]?\d*|\([A-Z][a-z]?\d*(?:[A-Z][a-z]?\d*)*\)\d*)+)(?![A-Za-z0-9])/g;
+        return String(text).replace(formulaPattern, (match, prefix, formula) => {
+          const symbols = formula.match(/[A-Z][a-z]?/g) || [];
+          if (symbols.length < 2 || symbols.some((symbol) => !CHEMICAL_ELEMENT_SYMBOLS.has(symbol))) {
+            return match;
+          }
+          return (
+            prefix +
+            formula.replace(/\d+/g, (digits) => Array.from(digits, (digit) => subscriptDigits[digit]).join(""))
+          );
+        });
+      }
+
+      function formatScientificMarkup(text) {
+        const subscriptCharacters = {
+          "₀": "0",
+          "₁": "1",
+          "₂": "2",
+          "₃": "3",
+          "₄": "4",
+          "₅": "5",
+          "₆": "6",
+          "₇": "7",
+          "₈": "8",
+          "₉": "9",
+          "ₐ": "a",
+          "ₑ": "e",
+          "ₕ": "h",
+          "ᵢ": "i",
+          "ⱼ": "j",
+          "ₖ": "k",
+          "ₗ": "l",
+          "ₘ": "m",
+          "ₙ": "n",
+          "ₒ": "o",
+          "ₚ": "p",
+          "ᵣ": "r",
+          "ₛ": "s",
+          "ₜ": "t",
+          "ᵤ": "u",
+          "ᵥ": "v",
+          "ₓ": "x",
+          "ᵦ": "b",
+          "ᵧ": "g",
+          "ᵨ": "r",
+          "ᵩ": "f",
+          "ᵪ": "x"
+        };
+        const superscriptCharacters = {
+          "⁰": "0",
+          "¹": "1",
+          "²": "2",
+          "³": "3",
+          "⁴": "4",
+          "⁵": "5",
+          "⁶": "6",
+          "⁷": "7",
+          "⁸": "8",
+          "⁹": "9",
+          "⁺": "+",
+          "⁻": "-",
+          "⁼": "=",
+          "⁽": "(",
+          "⁾": ")",
+          "ⁱ": "i",
+          "ⁿ": "n"
+        };
+        const formatIndex = (index, tagName) => {
+          const contents = /^[({].*[)}]$/.test(index) ? index.slice(1, -1) : index;
+          return `<${tagName}>${contents}</${tagName}>`;
+        };
+        const escapedText = formatChemicalFormulaSubscripts(text).replace(/[&<>"']/g, (character) => {
+          const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+          return entities[character];
+        });
+        const formattedFractions = escapedText.replace(
+          /(^|[^A-Za-z0-9])(\((-?\d+)\)|-?\d+)\/(\d+)(?![A-Za-z0-9])/g,
+          (_, prefix, numerator, parenthesizedNumerator, denominator) => {
+            const value = (parenthesizedNumerator || numerator).replace(/[()]/g, "").replace(/^-/, "−");
+            return `${prefix}<span class="fraction"><span class="fraction-numerator">${value}</span><span class="fraction-denominator">${denominator}</span></span>`;
+          }
+        );
+        return formattedFractions
+          .replace(/[₀-₉ₐₑₕ-ₚₛₜₓᵢ-ᵪ]+/g, (subscript) => {
+            const contents = Array.from(subscript, (character) => subscriptCharacters[character] || character).join("");
+            return `<sub>${contents}</sub>`;
+          })
+          .replace(/([A-Za-z0-9)\]])_(\([^()]+\)|\{[^{}]+\}|[a-z]|\d+)/g, (_, base, index) => {
+            return base + formatIndex(index, "sub");
+          })
+          .replace(/([A-Za-z0-9)\]])\^(-?(?:\([^()]+\)|\{[^{}]+\}|[A-Za-z]|\d+))/g, (_, base, index) => {
+            return base + formatIndex(index, "sup");
+          })
+          .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁱⁿ]+/g, (superscript) => {
+            const contents = Array.from(
+              superscript,
+              (character) => superscriptCharacters[character] || character
+            ).join("");
+            return `<sup>${contents}</sup>`;
+          });
+      }
+
+      function validateGeminiQuestions(responseText, selectedTypes, questionsPerType) {
+        const typeLabels = {
+          abcd: "Trắc nghiệm ABCD",
+          tf: "Đúng / Sai",
+          short: "Trả lời ngắn"
+        };
+        if (
+          !Array.isArray(selectedTypes) ||
+          selectedTypes.length === 0 ||
+          selectedTypes.some((type) => !Object.prototype.hasOwnProperty.call(typeLabels, type))
+        ) {
+          throw new Error("Hãy chọn ít nhất một dạng câu hỏi muốn soạn.");
+        }
+
+        const cleanText = (value) => String(value).replace(/\|/g, " / ").replace(/\s+/g, " ").trim();
+        const jsonText = String(responseText || "")
+          .trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/, "");
+        let payload;
+        try {
+          payload = JSON.parse(jsonText);
+        } catch (e) {
+          throw new Error("Gemini không trả về JSON hợp lệ. Hãy thử tạo lại.");
+        }
+
+        const items = Array.isArray(payload)
+          ? payload
+          : payload && Array.isArray(payload.questions)
+          ? payload.questions
+          : null;
+        if (!items) {
+          throw new Error("Dữ liệu Gemini trả về không có danh sách câu hỏi.");
+        }
+
+        const counts = { abcd: 0, tf: 0, short: 0 };
+        const questions = items.map((item) => {
+          if (!item || typeof item !== "object" || typeof item.prompt !== "string" || !cleanText(item.prompt)) {
+            throw new Error("Có câu hỏi Gemini tạo ra bị thiếu nội dung.");
+          }
+          const prompt = formatChemicalFormulaSubscripts(cleanText(item.prompt));
+
+          if (item.type === "abcd") {
+            if (!selectedTypes.includes(item.type)) {
+              throw new Error("Gemini trả về dạng câu hỏi ABCD chưa được chọn.");
+            }
+            if (
+              !Array.isArray(item.options) ||
+              item.options.length !== 4 ||
+              item.options.some((option) => typeof option !== "string" || !cleanText(option)) ||
+              !Number.isInteger(item.correctIndex) ||
+              item.correctIndex < 0 ||
+              item.correctIndex > 3
+            ) {
+              throw new Error("Câu trắc nghiệm Gemini trả về không đúng định dạng 4 lựa chọn.");
+            }
+            counts.abcd += 1;
+            return {
+              type: "abcd",
+              prompt,
+              options: item.options.map((option) => formatChemicalFormulaSubscripts(cleanText(option))),
+              correctIndex: item.correctIndex
+            };
+          }
+
+          if (item.type === "tf") {
+            if (!selectedTypes.includes(item.type)) {
+              throw new Error("Gemini trả về dạng câu hỏi Đúng/Sai chưa được chọn.");
+            }
+            if (!Number.isInteger(item.correctIndex) || (item.correctIndex !== 0 && item.correctIndex !== 1)) {
+              throw new Error("Câu Đúng/Sai Gemini trả về thiếu đáp án hợp lệ.");
+            }
+            counts.tf += 1;
+            return {
+              type: "tf",
+              prompt,
+              options: ["Đúng", "Sai"],
+              correctIndex: item.correctIndex
+            };
+          }
+
+          if (item.type === "short") {
+            if (!selectedTypes.includes(item.type)) {
+              throw new Error("Gemini trả về dạng Trả lời ngắn chưa được chọn.");
+            }
+            const answer = typeof item.answer === "string" ? cleanText(item.answer) : "";
+            if (!answer) {
+              throw new Error("Câu trả lời ngắn Gemini tạo ra đang thiếu đáp án.");
+            }
+            counts.short += 1;
+            return {
+              type: "short",
+              prompt,
+              acceptedAnswers: [normalizeShortText(answer)],
+              displayAnswer: formatChemicalFormulaSubscripts(answer),
+              hint:
+                typeof item.hint === "string"
+                  ? formatChemicalFormulaSubscripts(cleanText(item.hint))
+                  : ""
+            };
+          }
+
+          throw new Error("Gemini trả về dạng câu hỏi không được hỗ trợ.");
+        });
+
+        const missingTypes = selectedTypes.filter((type) => counts[type] !== questionsPerType);
+        if (missingTypes.length > 0) {
+          const countSummary = selectedTypes
+            .map((type) => `${typeLabels[type]} ${counts[type]}/${questionsPerType}`)
+            .join(", ");
+          throw new Error(`Gemini tạo chưa đủ số câu theo dạng đã chọn (${countSummary}). Hãy thử lại.`);
+        }
+        return questions;
+      }
+
+      async function requestGeminiQuestions(apiKey, model, topic, selectedTypes, questionsPerType) {
+        const typeInstructions = {
+          abcd: "Mỗi câu Trắc nghiệm ABCD có dạng {\"type\":\"abcd\",\"prompt\":\"...\",\"options\":[\"A...\",\"B...\",\"C...\",\"D...\"],\"correctIndex\":0}; correctIndex là số nguyên từ 0 đến 3.",
+          tf: "Mỗi câu Đúng/Sai có dạng {\"type\":\"tf\",\"prompt\":\"...\",\"correctIndex\":0}; correctIndex 0 nghĩa là Đúng, 1 nghĩa là Sai.",
+          short: "Mỗi câu Trả lời ngắn có dạng {\"type\":\"short\",\"prompt\":\"...\",\"answer\":\"...\",\"hint\":\"...\"}."
+        };
+        const typeLabels = {
+          abcd: "Trắc nghiệm ABCD",
+          tf: "Đúng/Sai",
+          short: "Trả lời ngắn"
+        };
+        const selectedLabels = selectedTypes.map((type) => typeLabels[type]);
+        if (selectedTypes.length === 0 || selectedLabels.some((label) => !label)) {
+          throw new Error("Hãy chọn ít nhất một dạng câu hỏi muốn soạn.");
+        }
+
+        const prompt = [
+          "Bạn là giáo viên Việt Nam, hãy soạn câu hỏi học tập chính xác, phù hợp với chủ đề và khối lớp sau:",
+          `Chủ đề / lớp: ${topic}`,
+          `Chỉ soạn các dạng được chọn: ${selectedLabels.join(", ")}.`,
+          `Tạo chính xác ${questionsPerType} câu cho mỗi dạng được chọn.`,
+          "Chỉ trả về JSON thuần là một mảng, không markdown hay lời dẫn.",
+          "Không dùng ký tự | hoặc xuống dòng trong nội dung từng trường.",
+          ...selectedTypes.map((type) => typeInstructions[type]),
+          "Trong mọi môn học, mọi công thức, ký hiệu, phương trình và đơn vị trong câu hỏi, lựa chọn và đáp án phải chính xác; tự kiểm tra phép tính, dấu, chỉ số và đơn vị trước khi trả lời. Với hóa học, ví dụ oxit natri là Na2O, không phải Na2O3. Nếu không chắc một công thức hoặc ký hiệu đúng, hãy chọn nội dung khác không cần dùng nó.",
+          "Trong mọi môn học, trình bày ký hiệu đúng chuẩn và không để chỉ số nằm ngang hàng: dùng chỉ số dưới cho biến/chỉ số (ví dụ x₁, AₐBᵦ, H₂SO₄) và chỉ số trên cho lũy thừa/đơn vị (ví dụ x², m/s²).",
+          "Với phân số, trả lời bằng dạng tử số/mẫu số với dấu / (ví dụ (-3)/4), không dùng cú pháp LaTeX.",
+          "Đảm bảo đáp án chính xác, câu hỏi rõ ràng, không trùng lặp; nếu có câu Đúng/Sai thì mệnh đề đúng/sai phải cân bằng."
+        ].join("\n");
+        const endpoint =
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.7
+            }
+          })
+        });
+
+        let result;
+        try {
+          result = await response.json();
+        } catch (e) {
+          throw new Error("Gemini API trả về phản hồi không đọc được.");
+        }
+        if (!response.ok) {
+          const apiMessage = result.error && result.error.message;
+          throw new Error(apiMessage || `Gemini API báo lỗi HTTP ${response.status}.`);
+        }
+
+        const candidate = result.candidates && result.candidates[0];
+        const parts = candidate && candidate.content && candidate.content.parts;
+        const responseText = Array.isArray(parts)
+          ? parts.map((part) => (typeof part.text === "string" ? part.text : "")).join("")
+          : "";
+        if (!responseText) {
+          throw new Error("Gemini không tạo được nội dung. Hãy kiểm tra chủ đề hoặc thử lại.");
+        }
+        return validateGeminiQuestions(responseText, selectedTypes, questionsPerType);
+      }
+
+      // Đồng bộ dữ liệu lớp hiện tại (students & basketNames) với state.classes
+      function syncActiveClassFromStore() {
+        const classNames = Object.keys(state.classes);
+        if (classNames.length === 0) {
+          state.classes = {
+            "5A": { students: [...SAMPLE_25_STUDENTS], basketNames: [] }
+          };
+          state.currentClass = "5A";
+        } else if (!state.classes[state.currentClass]) {
+          state.currentClass = classNames[0];
+        }
+
+        const entry = state.classes[state.currentClass];
+        state.students = [...entry.students];
+        const validSet = new Set(state.students);
+        entry.basketNames = (entry.basketNames || []).filter((n) => validSet.has(n));
+        state.basketNames = [...entry.basketNames];
+      }
+
+      function writeActiveClassToStore() {
+        if (!state.currentClass) return;
+        const validSet = new Set(state.students);
+        state.basketNames = state.basketNames.filter((n) => validSet.has(n));
+        state.classes[state.currentClass] = {
+          students: [...state.students],
+          basketNames: [...state.basketNames]
+        };
+      }
+
+      // Lưu và đọc localStorage
+      function loadData() {
+        try {
+          const rawClasses = localStorage.getItem(STORAGE_CLASSES);
+          const rawCurrentClass = localStorage.getItem(STORAGE_CURRENT_CLASS);
+
+          if (rawClasses) {
+            const parsedClasses = JSON.parse(rawClasses);
+            if (parsedClasses && typeof parsedClasses === "object" && !Array.isArray(parsedClasses)) {
+              state.classes = parsedClasses;
+            }
+          }
+
+          if (rawCurrentClass && typeof rawCurrentClass === "string") {
+            state.currentClass = rawCurrentClass;
+          }
+
+          syncActiveClassFromStore();
+
+          const rawQuestions = localStorage.getItem(STORAGE_QUESTIONS);
+          if (rawQuestions !== null) {
+            const parsedQ = JSON.parse(rawQuestions);
+            state.questions = Array.isArray(parsedQ) ? parsedQ : [...SAMPLE_QUESTIONS];
+          } else {
+            state.questions = [...SAMPLE_QUESTIONS];
+            localStorage.setItem(STORAGE_QUESTIONS, JSON.stringify(state.questions));
+          }
+
+          const rawPrefs = localStorage.getItem(STORAGE_PREFS);
+          if (rawPrefs) {
+            const p = JSON.parse(rawPrefs);
+            if (typeof p.hideNames === "boolean") state.hideNames = p.hideNames;
+            if (typeof p.noRepeat === "boolean") state.noRepeat = p.noRepeat;
+            if (typeof p.soundOn === "boolean") state.soundOn = p.soundOn;
+            if (typeof p.musicOn === "boolean") state.musicOn = p.musicOn;
+            if (typeof p.selectedMusicId === "string") state.selectedMusicId = p.selectedMusicId;
+            if (Number.isFinite(p.answerTimeLimitSeconds)) {
+              state.answerTimer.durationSeconds = Math.max(
+                ANSWER_MIN_TIME_LIMIT_SECONDS,
+                Math.min(
+                  ANSWER_MAX_TIME_LIMIT_SECONDS,
+                  Math.round(p.answerTimeLimitSeconds / ANSWER_TIME_STEP_SECONDS) * ANSWER_TIME_STEP_SECONDS
+                )
+              );
+              state.answerTimer.remainingSeconds = state.answerTimer.durationSeconds;
+            }
+          }
+        } catch (err) {
+          state.classes = {
+            "5A": { students: [...SAMPLE_25_STUDENTS], basketNames: [] }
+          };
+          state.currentClass = "5A";
+          syncActiveClassFromStore();
+          state.questions = [...SAMPLE_QUESTIONS];
+        }
+      }
+
+      function saveData() {
+        try {
+          writeActiveClassToStore();
+          localStorage.setItem(STORAGE_CLASSES, JSON.stringify(state.classes));
+          localStorage.setItem(STORAGE_CURRENT_CLASS, state.currentClass);
+          localStorage.setItem(STORAGE_QUESTIONS, JSON.stringify(state.questions));
+          localStorage.setItem(
+            STORAGE_PREFS,
+            JSON.stringify({
+              hideNames: state.hideNames,
+              noRepeat: state.noRepeat,
+              soundOn: state.soundOn,
+              musicOn: state.musicOn,
+              selectedMusicId: state.selectedMusicId,
+              answerTimeLimitSeconds: state.answerTimer.durationSeconds
+            })
+          );
+        } catch (err) {}
+      }
+
+      function loadGeminiApiKey() {
+        try {
+          const savedKey = localStorage.getItem(STORAGE_GEMINI_API_KEY);
+          if (savedKey !== null) dom.aiQuizApiKeyInput.value = savedKey;
+        } catch (error) {
+          showToast("Không thể đọc Gemini API key từ bộ nhớ trình duyệt.");
+        }
+      }
+
+      function saveGeminiApiKey() {
+        try {
+          const apiKey = dom.aiQuizApiKeyInput.value.trim();
+          if (apiKey) {
+            localStorage.setItem(STORAGE_GEMINI_API_KEY, apiKey);
+          } else {
+            localStorage.removeItem(STORAGE_GEMINI_API_KEY);
+          }
+        } catch (error) {
+          showToast("Không thể lưu Gemini API key vào bộ nhớ trình duyệt.");
+        }
+      }
+
+      // Cập nhật giao diện các nút điều khiển & thống kê
+      function syncToolbarUI() {
+        const total = state.students.length;
+        const inBasket = state.basketNames.length;
+        const inPond = Math.max(0, total - inBasket);
+
+        if (dom.currentClassBadge) dom.currentClassBadge.textContent = state.currentClass;
+        dom.totalStudentsBadge.textContent = total;
+        dom.totalQuestionsBadge.textContent = state.questions.length;
+        dom.inPondStat.textContent = inPond;
+        dom.inBasketStat.textContent = inBasket;
+
+        if (state.hideNames) {
+          dom.hideNamesIcon.textContent = "👁️";
+          dom.hideNamesLabel.textContent = "Đang ẩn tên cá";
+          dom.toggleHideNamesBtn.classList.remove("bg-emerald-700");
+          dom.toggleHideNamesBtn.classList.add("bg-purple-700");
+        } else {
+          dom.hideNamesIcon.textContent = "🙈";
+          dom.hideNamesLabel.textContent = "Ẩn tên cá";
+          dom.toggleHideNamesBtn.classList.remove("bg-purple-700");
+          dom.toggleHideNamesBtn.classList.add("bg-emerald-700");
+        }
+
+        if (state.noRepeat) {
+          dom.noRepeatIcon.textContent = "🧺";
+          dom.noRepeatLabel.textContent = "Không trùng: Bật";
+          dom.toggleNoRepeatBtn.classList.remove("bg-stone-600");
+          dom.toggleNoRepeatBtn.classList.add("bg-teal-700");
+        } else {
+          dom.noRepeatIcon.textContent = "🔄";
+          dom.noRepeatLabel.textContent = "Không trùng: Tắt";
+          dom.toggleNoRepeatBtn.classList.remove("bg-teal-700");
+          dom.toggleNoRepeatBtn.classList.add("bg-stone-600");
+        }
+
+        dom.soundIcon.textContent = state.soundOn ? "🔊" : "🔇";
+        dom.musicIcon.textContent = state.musicOn && state.soundOn ? "🎵" : "🔇";
+        dom.randomCatchBtn.disabled = inPond === 0 || state.randomHunt.active;
+        dom.resetTurnBtn.disabled = inBasket === 0;
+      }
+
+      // Render danh sách lớp vào thẻ <select> trong modal quản lý lớp
+      function populateClassSelect(selectedName) {
+        const names = Object.keys(state.classes);
+        dom.classSelect.innerHTML = "";
+        names.forEach((cls) => {
+          const opt = document.createElement("option");
+          opt.value = cls;
+          const cnt = (state.classes[cls] && state.classes[cls].students && state.classes[cls].students.length) || 0;
+          opt.textContent = `Lớp ${cls} (${cnt} HS)`;
+          if (cls === selectedName) opt.selected = true;
+          dom.classSelect.appendChild(opt);
+        });
+        dom.editingClassLabel.textContent = selectedName;
+        dom.deleteClassBtn.disabled = names.length <= 1;
+      }
+
+      const ANSWER_THINKING_DELAY_MS = 3000;
+      const ANSWER_MIN_TIME_LIMIT_SECONDS = 10;
+      const ANSWER_MAX_TIME_LIMIT_SECONDS = 120;
+      const ANSWER_TIME_STEP_SECONDS = 5;
+      const ANSWER_TIMER_CIRCUMFERENCE = 283;
+
+      function updateAnswerTimerDisplay() {
+        const timer = state.answerTimer;
+        const fraction = Math.max(0, Math.min(1, timer.remainingSeconds / timer.durationSeconds));
+        dom.answerTimer.dataset.state = timer.phase;
+        dom.answerTimerProgress.style.strokeDashoffset =
+          String(ANSWER_TIMER_CIRCUMFERENCE * (1 - fraction));
+        dom.answerTimerDuration.textContent = `${timer.durationSeconds}s`;
+        dom.decreaseAnswerTimeBtn.disabled =
+          state.answeredWrong || timer.durationSeconds <= ANSWER_MIN_TIME_LIMIT_SECONDS;
+        dom.increaseAnswerTimeBtn.disabled =
+          state.answeredWrong || timer.durationSeconds >= ANSWER_MAX_TIME_LIMIT_SECONDS;
+
+        if (timer.phase === "thinking") {
+          dom.answerTimerFace.textContent = "💭";
+          dom.answerTimerValue.textContent = "";
+          dom.answerTimerLabel.textContent = "Suy nghĩ 3 giây";
+          dom.answerTimer.setAttribute("aria-label", "Đang suy nghĩ, đếm ngược bắt đầu sau 3 giây");
+        } else if (timer.phase === "running" || timer.phase === "urgent") {
+          dom.answerTimerFace.textContent = timer.phase === "urgent" ? "😮" : "🐟";
+          dom.answerTimerValue.textContent = String(timer.remainingSeconds);
+          dom.answerTimerLabel.textContent = "giây để trả lời";
+          dom.answerTimer.setAttribute("aria-label", `Còn ${timer.remainingSeconds} giây để trả lời`);
+        } else if (timer.phase === "expired") {
+          dom.answerTimerFace.textContent = "⏰";
+          dom.answerTimerValue.textContent = "0";
+          dom.answerTimerLabel.textContent = "Hết giờ!";
+          dom.answerTimer.setAttribute("aria-label", "Hết thời gian trả lời");
+        } else if (timer.phase === "locked") {
+          dom.answerTimerFace.textContent = "😿";
+          dom.answerTimerValue.textContent = String(timer.remainingSeconds);
+          dom.answerTimerLabel.textContent = "Đã khóa";
+          dom.answerTimer.setAttribute("aria-label", "Đã khóa sau khi trả lời sai");
+        } else if (timer.phase === "complete") {
+          dom.answerTimerFace.textContent = "🎉";
+          dom.answerTimerValue.textContent = "✓";
+          dom.answerTimerLabel.textContent = "Trả lời đúng!";
+          dom.answerTimer.setAttribute("aria-label", "Đã trả lời đúng");
+        }
+      }
+
+      function stopAnswerTimer(phase = "idle") {
+        const timer = state.answerTimer;
+        if (timer.delayId !== null) {
+          window.clearTimeout(timer.delayId);
+          timer.delayId = null;
+        }
+        if (timer.intervalId !== null) {
+          window.clearInterval(timer.intervalId);
+          timer.intervalId = null;
+        }
+        timer.phase = phase;
+        if (phase === "complete") {
+          timer.remainingSeconds = timer.durationSeconds;
+        }
+        timer.endsAt = 0;
+        updateAnswerTimerDisplay();
+      }
+
+      function changeAnswerTimeLimit(change) {
+        const timer = state.answerTimer;
+        const oldDuration = timer.durationSeconds;
+        const newDuration = Math.max(
+          ANSWER_MIN_TIME_LIMIT_SECONDS,
+          Math.min(ANSWER_MAX_TIME_LIMIT_SECONDS, oldDuration + change)
+        );
+        if (newDuration === oldDuration) return;
+
+        if (timer.phase === "running" || timer.phase === "urgent") {
+          const elapsedSeconds = Math.max(
+            0,
+            oldDuration - Math.max(0, (timer.endsAt - Date.now()) / 1000)
+          );
+          timer.durationSeconds = newDuration;
+          timer.remainingSeconds = Math.max(0, Math.ceil(newDuration - elapsedSeconds));
+          timer.endsAt = Date.now() + Math.max(0, newDuration - elapsedSeconds) * 1000;
+          if (timer.remainingSeconds === 0) {
+            if (timer.intervalId !== null) {
+              window.clearInterval(timer.intervalId);
+              timer.intervalId = null;
+            }
+            timer.phase = "expired";
+            updateAnswerTimerDisplay();
+            saveData();
+            Sound.playCountdownExpired();
+            markAnswerWrong("⏰ Hết giờ rồi! Hãy nhận thử thách vui nhé.");
+            return;
+          }
+          timer.phase = timer.remainingSeconds <= 5 ? "urgent" : "running";
+        } else {
+          timer.durationSeconds = newDuration;
+          if (timer.phase === "thinking" || timer.phase === "idle") {
+            timer.remainingSeconds = newDuration;
+          } else if (timer.phase === "complete") {
+            timer.remainingSeconds = newDuration;
+          }
+        }
+
+        updateAnswerTimerDisplay();
+        saveData();
+      }
+
+      function expireAnswerTimer() {
+        const timer = state.answerTimer;
+        if (timer.intervalId !== null) {
+          window.clearInterval(timer.intervalId);
+          timer.intervalId = null;
+        }
+        timer.remainingSeconds = 0;
+        timer.phase = "expired";
+        updateAnswerTimerDisplay();
+        Sound.playCountdownExpired();
+        markAnswerWrong("⏰ Hết giờ rồi! Hãy nhận thử thách vui nhé.");
+      }
+
+      function startAnswerTimer() {
+        stopAnswerTimer();
+        const timer = state.answerTimer;
+        timer.phase = "thinking";
+        timer.remainingSeconds = timer.durationSeconds;
+        updateAnswerTimerDisplay();
+
+        timer.delayId = window.setTimeout(() => {
+          timer.delayId = null;
+          if (state.answeredCorrectly || state.answeredWrong || dom.resultModal.classList.contains("hidden")) return;
+
+          timer.phase = "running";
+          timer.endsAt = Date.now() + timer.durationSeconds * 1000;
+          updateAnswerTimerDisplay();
+          timer.intervalId = window.setInterval(() => {
+            const previousRemainingSeconds = timer.remainingSeconds;
+            timer.remainingSeconds = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
+            if (timer.remainingSeconds === 0) {
+              expireAnswerTimer();
+              return;
+            }
+
+            if (timer.remainingSeconds < previousRemainingSeconds) {
+              Sound.playCountdownTick();
+            }
+            timer.phase = timer.remainingSeconds <= 5 ? "urgent" : "running";
+            updateAnswerTimerDisplay();
+          }, 100);
+        }, ANSWER_THINKING_DELAY_MS);
+      }
+
+      // Xử lý khi học sinh trả lời đúng
+      function markAnswerCorrect(successMessage) {
+        if (state.answeredWrong || state.answeredCorrectly) return;
+        state.answeredCorrectly = true;
+        if (state.currentQuestion && state.questions.includes(state.currentQuestion)) {
+          state.correctlyAnsweredQuestions.add(state.currentQuestion);
+        }
+        stopAnswerTimer("complete");
+        dom.penaltyBox.classList.add("hidden");
+        dom.questionFeedback.className =
+          "rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-500";
+        dom.questionFeedback.textContent = successMessage;
+        dom.questionFeedback.classList.remove("hidden");
+        Sound.playCorrectAnswer();
+
+        if (
+          state.questions.length > 0 &&
+          state.correctlyAnsweredQuestions.size === state.questions.length &&
+          window.confirm("Đã trả lời đúng hết câu hỏi trong ngân hàng! Bạn có muốn chơi lại bộ câu hỏi không?")
+        ) {
+          state.correctlyAnsweredQuestions.clear();
+          showToast("Đã bắt đầu lượt câu hỏi mới!");
+        }
+      }
+
+      function lockAnswerInputs() {
+        dom.quizOptionsContainer.querySelectorAll("button").forEach((button) => {
+          button.disabled = true;
+        });
+        dom.shortAnswerInput.disabled = true;
+        dom.checkShortAnswerBtn.disabled = true;
+        dom.triggerOpenCorrectBtn.disabled = true;
+        dom.triggerOpenPenaltyBtn.disabled = true;
+        dom.nextQuestionBtn.disabled = true;
+      }
+
+      // Xử lý khi học sinh trả lời sai
+      function markAnswerWrong(wrongMessage) {
+        if (state.answeredCorrectly || state.answeredWrong) return;
+        state.answeredWrong = true;
+        lockAnswerInputs();
+        if (state.answerTimer.phase !== "expired") {
+          stopAnswerTimer("locked");
+        } else {
+          updateAnswerTimerDisplay();
+        }
+        dom.questionFeedback.className =
+          "rounded-xl px-3 py-2 text-xs sm:text-sm font-bold bg-rose-100 text-rose-900 border border-rose-400";
+        dom.questionFeedback.textContent = wrongMessage;
+        dom.questionFeedback.classList.remove("hidden");
+        assignRandomPenalty();
+        Sound.playWrongAnswer();
+      }
+
+      // Chọn và hiển thị một câu hỏi (ABCD / Đúng-Sai / Trả lời ngắn / Mở) cho học sinh bị úp trúng cá
+      function loadQuestionForCaughtFish() {
+        state.answeredCorrectly = false;
+        state.answeredWrong = false;
+        state.currentPenalty = "";
+        dom.questionFeedback.classList.add("hidden");
+        dom.penaltyBox.classList.add("hidden");
+        dom.quizOptionsContainer.innerHTML = "";
+        dom.shortAnswerContainer.classList.add("hidden");
+        dom.shortAnswerInput.value = "";
+        dom.shortAnswerInput.disabled = false;
+        dom.checkShortAnswerBtn.disabled = false;
+        dom.triggerOpenCorrectBtn.disabled = false;
+        dom.triggerOpenPenaltyBtn.disabled = false;
+        dom.nextQuestionBtn.disabled = false;
+        dom.shortAnswerHintWrap.classList.add("hidden");
+
+        const availableQuestions = state.questions.filter((q) => !state.correctlyAnsweredQuestions.has(q));
+        if (availableQuestions.length === 0) {
+          state.currentQuestion = null;
+          dom.openPenaltyActionWrap.classList.remove("hidden");
+          dom.questionTag.textContent = "Câu hỏi mở";
+          dom.questionPromptText.textContent = state.questions.length
+            ? "Đã dùng hết câu hỏi trong lượt này. Giáo viên có thể đặt câu hỏi mở trực tiếp hoặc nạp lại ngân hàng câu hỏi."
+            : "Chưa có câu hỏi nào trong ngân hàng. Học sinh có thể trả lời câu hỏi trực tiếp từ giáo viên!";
+          dom.nextQuestionBtn.classList.add("hidden");
+          dom.releaseFishLabel.textContent = "Xác nhận đúng — Loại khỏi ao";
+          startAnswerTimer();
+          return;
+        }
+
+        dom.nextQuestionBtn.classList.remove("hidden");
+        const candidates = availableQuestions.filter((q) => q !== state.currentQuestion);
+        const pool = candidates.length > 0 ? candidates : availableQuestions;
+        const q = pool[Math.floor(Math.random() * pool.length)];
+        state.currentQuestion = q;
+        dom.questionPromptText.innerHTML = formatScientificMarkup(q.prompt);
+
+        if (q.type === "abcd" || q.type === "tf") {
+          dom.openPenaltyActionWrap.classList.add("hidden");
+          dom.questionTag.textContent = q.type === "tf" ? "Đúng / Sai" : "Trắc nghiệm ABCD";
+          dom.releaseFishLabel.textContent = "Xác nhận đúng — Loại khỏi ao";
+
+          const letters = ["A", "B", "C", "D"];
+          q.options.forEach((optText, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className =
+              "bamboo-btn px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-amber-950 border-2 border-amber-800 font-bold text-xs sm:text-sm text-left flex items-center gap-2 cursor-pointer";
+            const badgeText = q.type === "tf" ? (idx === 0 ? "✓" : "✕") : letters[idx] || String(idx + 1);
+            btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-amber-200 border border-amber-800 flex items-center justify-center font-black text-xs shrink-0">${badgeText}</span><span class="break-words">${formatScientificMarkup(optText)}</span>`;
+
+            btn.addEventListener("click", () => {
+              if (state.answeredCorrectly || state.answeredWrong) return;
+              if (idx === q.correctIndex) {
+                btn.classList.remove("bg-white", "hover:bg-indigo-50", "border-amber-800");
+                btn.classList.add("bg-emerald-500", "text-white", "border-emerald-950");
+                markAnswerCorrect("🎉 Chính xác! Học sinh đã trả lời đúng — bấm 'Loại khỏi ao' để gọi học sinh tiếp theo.");
+              } else {
+                btn.classList.remove("bg-white", "hover:bg-indigo-50", "border-amber-800");
+                btn.classList.add("bg-rose-200", "text-rose-950", "border-rose-700");
+                btn.disabled = true;
+                markAnswerWrong("Chưa đúng rồi! Hãy nhận thử thách vui nhé.");
+              }
+            });
+
+            dom.quizOptionsContainer.appendChild(btn);
+          });
+        } else if (q.type === "short") {
+          dom.openPenaltyActionWrap.classList.add("hidden");
+          dom.questionTag.textContent = "Trả lời ngắn";
+          dom.releaseFishLabel.textContent = "Xác nhận đúng — Loại khỏi ao";
+          dom.shortAnswerContainer.classList.remove("hidden");
+
+          if (q.hint) {
+            dom.shortAnswerHintWrap.classList.remove("hidden");
+            dom.shortAnswerHintText.innerHTML = `Gợi ý: ${formatScientificMarkup(q.hint)}`;
+          }
+        } else {
+          // Câu hỏi mở tự luận
+          dom.openPenaltyActionWrap.classList.remove("hidden");
+          dom.questionTag.textContent = "Câu hỏi mở";
+          dom.releaseFishLabel.textContent = "Xác nhận đúng — Loại khỏi ao";
+        }
+
+        startAnswerTimer();
+      }
+
+      // Kiểm tra câu trả lời ngắn
+      function evaluateShortAnswer() {
+        if (state.answeredCorrectly || state.answeredWrong) return;
+        const q = state.currentQuestion;
+        if (!q || q.type !== "short") return;
+
+        const userAns = normalizeShortText(dom.shortAnswerInput.value);
+        if (!userAns) {
+          dom.questionFeedback.className =
+            "rounded-xl px-3 py-2 text-xs sm:text-sm font-bold bg-amber-200 text-amber-950 border border-amber-700";
+          dom.questionFeedback.textContent = "Hãy nhập câu trả lời ngắn trước khi bấm kiểm tra nhé!";
+          dom.questionFeedback.classList.remove("hidden");
+          return;
+        }
+
+        const isMatch = Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.includes(userAns);
+        if (isMatch) {
+          dom.shortAnswerInput.disabled = true;
+          dom.checkShortAnswerBtn.disabled = true;
+          markAnswerCorrect(`🎉 Tuyệt vời! Đáp án "${dom.shortAnswerInput.value.trim()}" hoàn toàn chính xác — bấm 'Loại khỏi ao' để gọi học sinh tiếp theo.`);
+        } else {
+          markAnswerWrong("Đáp án chưa khớp! Hãy nhận thử thách vui nhé.");
+        }
+      }
+
+      // Khởi tạo kích thước Canvas đáp ứng mọi màn hình
+      function resizeCanvas() {
+        const rect = dom.pondWrapper.getBoundingClientRect();
+        canvasWidth = Math.max(320, Math.floor(rect.width));
+        canvasHeight = Math.max(320, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        dom.canvas.width = canvasWidth * dpr;
+        dom.canvas.height = canvasHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        buildScenery();
+        clampEntitiesToPond();
+      }
+
+      // Tính toán khung mặt nước bên trong bờ ao
+      function getWaterBounds() {
+        const padX = canvasWidth < 600 ? 18 : 34;
+        const padTop = canvasHeight < 460 ? 54 : 68;
+        const padBottom = canvasHeight < 460 ? 22 : 32;
+        return {
+          left: padX,
+          top: padTop,
+          right: Math.max(padX + 120, canvasWidth - padX),
+          bottom: Math.max(padTop + 120, canvasHeight - padBottom)
+        };
+      }
+
+      // Xây dựng đám bèo tấm xanh li ti trôi nhẹ trên mặt ao
+      function buildDuckweedClusters(wb) {
+        const clusters = [];
+        const clusterCount = canvasWidth < 600 ? 5 : 9;
+        for (let i = 0; i < clusterCount; i++) {
+          const dots = [];
+          const dotCount = 14 + Math.floor(Math.random() * 12);
+          for (let d = 0; d < dotCount; d++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = Math.random() * 22;
+            dots.push({
+              dx: Math.cos(ang) * dist,
+              dy: Math.sin(ang) * dist * 0.65,
+              r: 1.8 + Math.random() * 2.2
+            });
+          }
+          clusters.push({
+            x: wb.left + 40 + Math.random() * Math.max(80, wb.right - wb.left - 80),
+            y: wb.top + 30 + Math.random() * Math.max(60, wb.bottom - wb.top - 60),
+            vx: (Math.random() > 0.5 ? 1 : -1) * (2.5 + Math.random() * 3.5),
+            phase: Math.random() * Math.PI * 2,
+            dots
+          });
+        }
+        return clusters;
+      }
+
+      // Dựng cảnh quan bờ tre, lá sen, hoa sen, bèo tấm
+      function buildScenery() {
+        const wb = getWaterBounds();
+
+        // Bụi tre dọc bờ trên
+        state.bambooStalks = [];
+        const stalkCount = Math.floor(canvasWidth / 28);
+        for (let i = 0; i < stalkCount; i++) {
+          state.bambooStalks.push({
+            x: 16 + i * 28 + (Math.sin(i * 3.1) * 6),
+            height: 55 + (i % 4) * 16,
+            thickness: 5 + (i % 3) * 1.5,
+            swayOffset: i * 0.7,
+            hue: i % 2 === 0 ? "#15803d" : "#166534"
+          });
+        }
+
+        // Lá sen & hoa sen
+        state.lilyPads = [];
+        const padPositions = [
+          { rx: 0.13, ry: 0.28, r: 28, hasFlower: true },
+          { rx: 0.19, ry: 0.35, r: 21, hasFlower: false },
+          { rx: 0.85, ry: 0.3, r: 30, hasFlower: true },
+          { rx: 0.8, ry: 0.24, r: 20, hasFlower: false },
+          { rx: 0.14, ry: 0.82, r: 26, hasFlower: false },
+          { rx: 0.86, ry: 0.8, r: 27, hasFlower: true }
+        ];
+        padPositions.forEach((p, idx) => {
+          state.lilyPads.push({
+            x: wb.left + (wb.right - wb.left) * p.rx,
+            y: wb.top + (wb.bottom - wb.top) * p.ry,
+            radius: Math.max(18, Math.min(34, p.r * (canvasWidth / 960))),
+            angle: idx * 1.1,
+            hasFlower: p.hasFlower,
+            bobOffset: idx * 1.3
+          });
+        });
+
+        // Cụm bèo tấm trôi nhẹ trên mặt ao
+        state.waterHyacinths = buildDuckweedClusters(wb);
+      }
+
+      // Tạo đàn cá từ danh sách học sinh chưa nằm trong giỏ (kích thước nhỏ gọn ~ 1/5 - 1/4 bác nông dân)
+      function rebuildFishes() {
+        const wb = getWaterBounds();
+        const basketSet = new Set(state.basketNames);
+        const activeStudents = state.students.filter((name) => !basketSet.has(name));
+
+        // Giữ lại vị trí cá cũ nếu tên vẫn đang ở trong ao
+        const existingMap = new Map();
+        state.fishes.forEach((f) => existingMap.set(f.studentName, f));
+
+        state.fishes = activeStudents.map((studentName, idx) => {
+          if (existingMap.has(studentName)) {
+            return existingMap.get(studentName);
+          }
+          const shuffledIndex = (idx + Math.floor(Math.random() * FISH_SPECIES.length)) % FISH_SPECIES.length;
+          const species = FISH_SPECIES[shuffledIndex];
+          const angle = Math.random() * Math.PI * 2;
+          const baseSpeed = 32 + Math.random() * 34;
+          const baseSizeFactor = canvasWidth < 600 ? 0.56 : 0.66;
+          return {
+            studentName,
+            species,
+            x: wb.left + 45 + Math.random() * Math.max(60, wb.right - wb.left - 90),
+            y: wb.top + 35 + Math.random() * Math.max(50, wb.bottom - wb.top - 70),
+            vx: Math.cos(angle) * baseSpeed,
+            vy: Math.sin(angle) * baseSpeed,
+            baseSpeed,
+            tailPhase: Math.random() * Math.PI * 2,
+            turnTimer: 1 + Math.random() * 2.5,
+            scale: baseSizeFactor * species.lengthScale,
+            trapped: false,
+            panicTimer: 0
+          };
+        });
+
+        farmer.x = Math.min(Math.max(farmer.x, wb.left + 35), wb.right - 35);
+        farmer.y = Math.min(Math.max(farmer.y, wb.top - 5), wb.bottom - 28);
+        syncToolbarUI();
+      }
+
+      function clampEntitiesToPond() {
+        const wb = getWaterBounds();
+        state.fishes.forEach((f) => {
+          f.x = Math.min(Math.max(f.x, wb.left + 30), wb.right - 30);
+          f.y = Math.min(Math.max(f.y, wb.top + 24), wb.bottom - 24);
+        });
+        farmer.x = Math.min(Math.max(farmer.x, wb.left + 20), wb.right - 20);
+        farmer.y = Math.min(Math.max(farmer.y, wb.top - 12), wb.bottom - 16);
+      }
+
+      // Tạo vòng sóng nước lan tỏa
+      function spawnRipple(x, y, maxRadius = 65, lineWidth = 2.5, alpha = 0.7) {
+        state.ripples.push({
+          x,
+          y,
+          radius: 6,
+          maxRadius,
+          lineWidth,
+          alpha
+        });
+      }
+
+      // Tạo hiệu ứng giọt nước tung tóe khi úp nơm
+      function spawnSplashBurst(x, y, count = 26) {
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI + Math.random() * Math.PI;
+          const spd = 70 + Math.random() * 190;
+          state.splashes.push({
+            x: x + (-18 + Math.random() * 36),
+            y: y + (-8 + Math.random() * 16),
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            gravity: 460,
+            radius: 2.5 + Math.random() * 4.5,
+            life: 0.55 + Math.random() * 0.35,
+            maxLife: 0.9
+          });
+        }
+      }
+
+      // Tìm con cá gần điểm bấm nhất (trong bán kính bắt)
+      function findFishAtPoint(px, py, maxDist = 56) {
+        let bestFish = null;
+        let bestDist = maxDist;
+        for (const fish of state.fishes) {
+          if (fish.trapped) continue;
+          const dx = fish.x - px;
+          const dy = fish.y - py;
+          const d = Math.hypot(dx, dy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestFish = fish;
+          }
+        }
+        return bestFish;
+      }
+
+      // Ra lệnh cho bác nông dân lao tới úp nơm tại vị trí hoặc đuổi theo cá
+      function commandFarmerSlam(targetX, targetY, targetFish = null) {
+        if (farmer.action === "raising" || farmer.action === "slamming" || farmer.action === "trapped") {
+          return;
+        }
+        const wb = getWaterBounds();
+        const clampedX = Math.min(Math.max(targetX, wb.left + 25), wb.right - 25);
+        const clampedY = Math.min(Math.max(targetY, wb.top + 15), wb.bottom - 20);
+
+        farmer.action = "rushing";
+        farmer.pendingTargetPos = { x: clampedX, y: clampedY };
+        farmer.pendingFish = targetFish;
+        farmer.targetX = clampedX;
+        farmer.targetY = clampedY;
+      }
+
+      // Thực hiện cú ụp nơm xuống nước
+      function executeNomSlam() {
+        const dropCenter = getNomDropCenter();
+        Sound.playNomSlam(false);
+        spawnRipple(dropCenter.x, dropCenter.y, 82, 3, 0.85);
+        spawnSplashBurst(dropCenter.x, dropCenter.y, 26);
+
+        const caught =
+          (farmer.pendingFish &&
+            state.fishes.includes(farmer.pendingFish) &&
+            !farmer.pendingFish.trapped &&
+            Math.hypot(farmer.pendingFish.x - dropCenter.x, farmer.pendingFish.y - dropCenter.y) <= 78)
+            ? farmer.pendingFish
+            : findFishAtPoint(dropCenter.x, dropCenter.y, 68);
+
+        if (caught) {
+          caught.trapped = true;
+          state.activeCaughtFish = caught;
+          farmer.action = "trapped";
+          farmer.actionTimer = 0.65;
+          Sound.playNomSlam(true);
+          spawnRipple(dropCenter.x, dropCenter.y, 95, 2.5, 0.75);
+          spawnSplashBurst(dropCenter.x, dropCenter.y, 18);
+          showToast(`Ùm! Bác nông dân đã úp trúng chú cá của "${caught.studentName}"!`);
+        } else {
+          for (const fish of state.fishes) {
+            if (fish.trapped) continue;
+            const d = Math.hypot(fish.x - dropCenter.x, fish.y - dropCenter.y);
+            if (d < 120 && d > 1) {
+              fish.panicTimer = 0.75;
+              fish.vx = ((fish.x - dropCenter.x) / d) * 145;
+              fish.vy = ((fish.y - dropCenter.y) / d) * 145;
+            }
+          }
+          showToast("Ùm! Nơm ụp hụt mất rồi, thử úp lại nhé!");
+        }
+      }
+
+      // Tính tâm vị trí miệng nơm khi úp xuống mặt nước
+      function getNomDropCenter() {
+        const figureScale = canvasWidth < 600 ? 1.05 : 1.24;
+        return {
+          x: farmer.x + farmer.facing * 26 * figureScale,
+          y: farmer.y + 18 * figureScale
+        };
+      }
+
+      let toastTimerId = null;
+
+      // Hiển thị thông báo nhanh trên thanh trạng thái
+      function showToast(message) {
+        if (!dom.toastBar || !dom.toastText) return;
+        dom.toastText.textContent = message;
+        dom.toastBar.classList.remove("hidden");
+        if (toastTimerId) {
+          clearTimeout(toastTimerId);
+        }
+        toastTimerId = setTimeout(() => {
+          dom.toastBar.classList.add("hidden");
+        }, 3600);
+      }
+
+      // Khởi động chế độ bác nông dân rình rập & úp cá ngẫu nhiên
+      function startRandomHunt() {
+        if (state.randomHunt.active || state.fishes.length === 0) return;
+        const candidates = state.fishes.filter((f) => !f.trapped);
+        const pool = candidates.length > 0 ? candidates : state.fishes;
+        if (!pool.length) return;
+
+        const targetFish = pool[Math.floor(Math.random() * pool.length)];
+        state.randomHunt.active = true;
+        state.randomHunt.timer = 0;
+        state.randomHunt.duration = 2.1;
+        state.randomHunt.waypointTimer = 0.05;
+        state.randomHunt.targetFish = targetFish;
+        syncToolbarUI();
+        showToast("Bác nông dân đang rình rập quanh ao để úp ngẫu nhiên...");
+      }
+
+      // Hình minh họa PNG cho thử thách tạo dáng
+      function createPoseIllustration(poseType) {
+        const common = `
+          <svg viewBox="0 0 100 100" class="w-full h-full" role="img" aria-label="Hình minh họa tư thế hoạt hình">
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="1.2s" repeatCount="indefinite"/>
+            <rect width="100" height="100" rx="14" fill="#fff7ed"/>
+            <ellipse cx="50" cy="91" rx="27" ry="4" fill="#fed7aa"/>
+            <circle cx="50" cy="22" r="9" fill="#f5c7a9" stroke="#7c2d12" stroke-width="2"/>
+            <circle cx="47" cy="21" r="1.2" fill="#1e293b"/>
+            <circle cx="53" cy="21" r="1.2" fill="#1e293b"/>
+            <path d="M47 26 Q50 29 53 26" fill="none" stroke="#be123c" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M50 31 L50 64" stroke="#7c2d12" stroke-width="8" stroke-linecap="round"/>`;
+
+        const illustrations = {
+          photo: `<img src="images/poses/tao-dang-theo-anh.png" alt="Tạo dáng theo ảnh" class="w-full h-full object-contain animate-pulse" />`,
+          hero: `<img src="images/poses/buoc-di-tu-tin.gif" alt="Bước đi tự tin" class="w-full h-full object-contain" />`,
+          fly: `<img src="images/poses/tao-dang-bay.gif" alt="Tạo dáng bay" class="w-full h-full object-contain" />`,
+          dance: `<img src="images/poses/nhay-mua.gif" alt="Tạo dáng nhảy múa" class="w-full h-full object-contain" />`,
+          fish: `<img src="images/poses/chu-ca.gif" alt="Tạo dáng chú cá" class="w-full h-full object-contain" />`,
+          monkey: `<img src="images/poses/khi-leo-cay.gif" alt="Tạo dáng khỉ leo cây" class="w-full h-full object-contain" />`,
+          frog: `<img src="images/poses/con-ech.gif" alt="Bắt chước con ếch" class="w-full h-full object-contain" />`,
+          bird: `<img src="images/poses/chim-bay.gif" alt="Học sinh tạo tư thế chim bay" class="w-full h-full object-contain" />`,
+          star: `<img src="images/poses/ngoi-sao.gif" alt="Tạo dáng ngôi sao" class="w-full h-full object-contain" />`,
+          tree: `<img src="images/poses/cay-xanh.gif" alt="Tạo dáng cây xanh" class="w-full h-full object-contain" />`,
+          robot: `<img src="images/poses/nguoi-may.gif" alt="Tạo dáng người máy" class="w-full h-full object-contain" />`,
+          clap: `<img src="images/poses/vo-tay.gif" alt="Vỗ tay theo nhịp" class="w-full h-full object-contain" />`
+        };
+
+        return illustrations[poseType] || illustrations.photo;
+      }
+
+      // Chọn ngẫu nhiên một thử thách vui nhộn khi trả lời sai
+      function assignRandomPenalty() {
+        const candidates = PENALTY_LIST.filter((p) => p !== state.currentPenalty);
+        const pool = candidates.length > 0 ? candidates : PENALTY_LIST;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        state.currentPenalty = chosen;
+        const normalizedChallenge = chosen.toLocaleLowerCase("vi");
+
+        let poseType = "photo";
+        if (normalizedChallenge.includes("chim bay")) {
+          poseType = "bird";
+        } else if (normalizedChallenge.includes("bước đi tự tin")) {
+          poseType = "hero";
+        } else if (normalizedChallenge.includes("tạo dáng bay")) {
+          poseType = "fly";
+        } else if (normalizedChallenge.includes("nhảy múa")) {
+          poseType = "dance";
+        } else if (normalizedChallenge.includes("khỉ leo cây")) {
+          poseType = "monkey";
+        } else if (normalizedChallenge.includes("chú cá")) {
+          poseType = "fish";
+        } else if (normalizedChallenge.includes("con ếch")) {
+          poseType = "frog";
+        } else if (normalizedChallenge.includes("ngôi sao")) {
+          poseType = "star";
+        } else if (normalizedChallenge.includes("cây xanh")) {
+          poseType = "tree";
+        } else if (normalizedChallenge.includes("người máy")) {
+          poseType = "robot";
+        } else if (normalizedChallenge.includes("vỗ tay theo nhịp")) {
+          poseType = "clap";
+        }
+
+        dom.penaltyIcon.innerHTML = createPoseIllustration(poseType);
+        dom.penaltyIcon.classList.toggle("pose-gif", ["clap", "dance", "fly", "monkey", "frog", "robot", "hero", "fish", "bird", "star", "tree"].includes(poseType));
+        dom.penaltyPoseHint.classList.remove("hidden");
+        dom.penaltyText.textContent = chosen;
+        dom.penaltyBox.classList.remove("hidden");
+      }
+
+      // Hiển thị bảng gỗ/tre chúc mừng học sinh bị úp trúng
+      function openResultModal(fish) {
+        Sound.playCelebrate();
+        launchConfetti(32);
+
+        dom.caughtFishSpecies.textContent = `Bắt được ${fish.species.label}`;
+        dom.caughtStudentName.textContent = `Em ${fish.studentName}!`;
+
+        const remainingAfterBasket = Math.max(0, state.fishes.length - 1);
+        dom.resultSubInfo.textContent = state.noRepeat
+          ? `Trả lời đúng: loại khỏi ao. Trả lời sai: nhận thử thách vui. • Hiện còn ${remainingAfterBasket} bạn đang bơi.`
+          : `Trả lời đúng: loại khỏi ao. Trả lời sai: nhận thử thách vui. • Chế độ gọi lại đang bật.`;
+
+        // Vẽ chú cá phóng to lên canvas xem trước trong modal
+        drawCaughtFishPreview(fish.species);
+        loadQuestionForCaughtFish();
+
+        dom.resultModal.classList.remove("hidden");
+        dom.resultModal.classList.add("flex");
+      }
+
+      function closeResultModal() {
+        stopAnswerTimer();
+        dom.resultModal.classList.add("hidden");
+        dom.resultModal.classList.remove("flex");
+      }
+
+      // Vẽ hình chú cá rõ nét trên modal công bố tên
+      function drawCaughtFishPreview(species) {
+        const pCanvas = dom.caughtFishPreview;
+        const pCtx = pCanvas.getContext("2d");
+        pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+        pCtx.save();
+        pCtx.translate(pCanvas.width / 2, pCanvas.height / 2);
+        const tailWag = Math.sin(globalTime * 8.5) * 0.38;
+        renderFishShape(pCtx, species, 1.35, tailWag, false);
+        pCtx.restore();
+      }
+
+      // Pháo giấy chúc mừng
+      function launchConfetti(count = 28) {
+        const palette = ["#facc15", "#ef4444", "#22c55e", "#38bdf8", "#f97316", "#a855f7"];
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("div");
+          el.className = "confetti-piece";
+          el.style.left = Math.random() * 100 + "vw";
+          el.style.width = 8 + Math.random() * 8 + "px";
+          el.style.height = 12 + Math.random() * 10 + "px";
+          el.style.backgroundColor = palette[i % palette.length];
+          el.style.setProperty("--dur", (1.7 + Math.random() * 1.2).toFixed(2) + "s");
+          el.style.setProperty("--rot", (Math.random() > 0.5 ? 1 : -1) * (400 + Math.random() * 450) + "deg");
+          el.style.setProperty("--dx", (-80 + Math.random() * 160).toFixed(0) + "px");
+          dom.confettiLayer.appendChild(el);
+          setTimeout(() => el.remove(), 3100);
+        }
+      }
+
+      // Cập nhật logic vật lý và hoạt họa mỗi khung hình
+      function update(dt) {
+        globalTime += dt;
+        const wb = getWaterBounds();
+
+        // 1. Cập nhật đàn cá bơi lội tự nhiên
+        for (const fish of state.fishes) {
+          if (fish.trapped) {
+            // Cá vùng vẫy mạnh bên trong chiếc nơm tre
+            fish.tailPhase += dt * 28;
+            const center = getNomDropCenter();
+            fish.x = center.x + Math.sin(globalTime * 26) * 8;
+            fish.y = center.y + Math.cos(globalTime * 21) * 5;
+            continue;
+          }
+
+          fish.tailPhase += dt * (fish.panicTimer > 0 ? 18 : 8.5);
+          if (fish.panicTimer > 0) {
+            fish.panicTimer -= dt;
+            if (fish.panicTimer <= 0) {
+              const ang = Math.atan2(fish.vy, fish.vx);
+              fish.vx = Math.cos(ang) * fish.baseSpeed;
+              fish.vy = Math.sin(ang) * fish.baseSpeed;
+            }
+          } else {
+            fish.turnTimer -= dt;
+            if (fish.turnTimer <= 0) {
+              fish.turnTimer = 1.4 + Math.random() * 2.8;
+              const currentAng = Math.atan2(fish.vy, fish.vx);
+              const deltaAng = (-0.65 + Math.random() * 1.3);
+              const newAng = currentAng + deltaAng;
+              const spd = fish.baseSpeed * (0.85 + Math.random() * 0.35);
+              fish.vx = Math.cos(newAng) * spd;
+              fish.vy = Math.sin(newAng) * spd;
+            }
+
+            // Cá hơi né nhẹ khi bác nông dân tiến lại rất gần
+            const distFarmer = Math.hypot(fish.x - farmer.x, fish.y - farmer.y);
+            if (distFarmer < 88 && distFarmer > 1 && farmer.action === "idle") {
+              fish.vx += ((fish.x - farmer.x) / distFarmer) * 45 * dt;
+              fish.vy += ((fish.y - farmer.y) / distFarmer) * 45 * dt;
+            }
+          }
+
+          fish.x += fish.vx * dt * 1.2;
+          fish.y += fish.vy * dt * 1.2;
+
+          // Bật lại mềm mại khi chạm bờ ao
+          const padX = 36;
+          const padY = 26;
+          if (fish.x < wb.left + padX) {
+            fish.x = wb.left + padX;
+            fish.vx = Math.abs(fish.vx);
+          } else if (fish.x > wb.right - padX) {
+            fish.x = wb.right - padX;
+            fish.vx = -Math.abs(fish.vx);
+          }
+          if (fish.y < wb.top + padY) {
+            fish.y = wb.top + padY;
+            fish.vy = Math.abs(fish.vy);
+          } else if (fish.y > wb.bottom - padY) {
+            fish.y = wb.bottom - padY;
+            fish.vy = -Math.abs(fish.vy);
+          }
+        }
+
+        // 2. Cập nhật cụm bèo tây trôi nổi
+        for (const hy of state.waterHyacinths) {
+          hy.x += hy.vx * dt;
+          if (hy.x < wb.left + 30) {
+            hy.x = wb.left + 30;
+            hy.vx = Math.abs(hy.vx);
+          } else if (hy.x > wb.right - 30) {
+            hy.x = wb.right - 30;
+            hy.vx = -Math.abs(hy.vx);
+          }
+        }
+
+        // 3. Cập nhật chế độ "Úp ngẫu nhiên"
+        if (state.randomHunt.active) {
+          state.randomHunt.timer += dt;
+          state.randomHunt.waypointTimer -= dt;
+
+          // Kiểm tra nếu con cá mục tiêu không còn trong ao
+          if (!state.fishes.includes(state.randomHunt.targetFish)) {
+            state.randomHunt.targetFish = state.fishes[0] || null;
+          }
+
+          if (!state.randomHunt.targetFish) {
+            state.randomHunt.active = false;
+            syncToolbarUI();
+          } else if (state.randomHunt.timer >= state.randomHunt.duration) {
+            // Hết thời gian rình rập -> lao tới ụp trúng chú cá ngẫu nhiên!
+            const target = state.randomHunt.targetFish;
+            state.randomHunt.active = false;
+            syncToolbarUI();
+            commandFarmerSlam(target.x, target.y, target);
+          } else if (state.randomHunt.waypointTimer <= 0) {
+            state.randomHunt.waypointTimer = 0.48;
+            // Rình rập lượn quanh ao tạo cảm giác hồi hộp
+            farmer.targetX = wb.left + 60 + Math.random() * Math.max(80, wb.right - wb.left - 120);
+            farmer.targetY = wb.top + 30 + Math.random() * Math.max(60, wb.bottom - wb.top - 60);
+          }
+        }
+
+        // 4. Cập nhật chuyển động & trạng thái nơm của bác nông dân
+        if (farmer.action === "idle" || farmer.action === "rushing") {
+          // Nếu đang lao tới bắt 1 con cá cụ thể, cập nhật tọa độ đón đầu nhẹ theo cá
+          if (farmer.action === "rushing" && farmer.pendingFish && state.fishes.includes(farmer.pendingFish)) {
+            farmer.targetX = farmer.pendingFish.x - farmer.facing * 18;
+            farmer.targetY = farmer.pendingFish.y - 14;
+          }
+
+          const dx = farmer.targetX - farmer.x;
+          const dy = farmer.targetY - farmer.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (Math.abs(dx) > 4) {
+            farmer.facing = dx >= 0 ? 1 : -1;
+          }
+
+          const moveSpeed = farmer.action === "rushing" ? 490 : state.randomHunt.active ? 360 : farmer.speed;
+          if (dist > 6) {
+            const step = Math.min(dist, moveSpeed * dt);
+            farmer.x += (dx / dist) * step;
+            farmer.y += (dy / dist) * step;
+            farmer.walkPhase += dt * (farmer.action === "rushing" ? 16 : 10);
+
+            farmer.stepRippleTimer -= dt;
+            if (farmer.stepRippleTimer <= 0 && farmer.y > wb.top + 8) {
+              farmer.stepRippleTimer = 0.26;
+              spawnRipple(farmer.x - 8, farmer.y + 34, 34, 1.8, 0.52);
+              spawnRipple(farmer.x + 8, farmer.y + 34, 34, 1.8, 0.52);
+              if (farmer.action === "rushing" || state.randomHunt.active) {
+                Sound.playWade();
+              }
+            }
+          } else if (farmer.action === "rushing") {
+            // Đã tới nơi -> giơ cao nơm chuẩn bị úp
+            farmer.action = "raising";
+            farmer.actionTimer = 0.16;
+          }
+          farmer.nomLift += (0 - farmer.nomLift) * Math.min(1, dt * 12);
+        } else if (farmer.action === "raising") {
+          farmer.actionTimer -= dt;
+          farmer.nomLift += (1 - farmer.nomLift) * Math.min(1, dt * 18);
+          if (farmer.actionTimer <= 0) {
+            farmer.action = "slamming";
+            farmer.actionTimer = 0.12;
+            farmer.nomLift = -0.35;
+            executeNomSlam();
+          }
+        } else if (farmer.action === "slamming") {
+          farmer.actionTimer -= dt;
+          if (farmer.actionTimer <= 0) {
+            farmer.action = "idle";
+            farmer.nomLift = 0;
+            farmer.pendingFish = null;
+          }
+        } else if (farmer.action === "trapped") {
+          farmer.nomLift = -0.35;
+          farmer.actionTimer -= dt;
+          if (farmer.actionTimer <= 0 && state.activeCaughtFish) {
+            const caught = state.activeCaughtFish;
+            farmer.action = "idle";
+            farmer.nomLift = 0;
+            openResultModal(caught);
+          }
+        }
+
+        // 5. Cập nhật vòng sóng lan tỏa
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const r = state.ripples[i];
+          r.radius += dt * 78;
+          r.alpha -= dt * 0.65;
+          if (r.radius >= r.maxRadius || r.alpha <= 0) {
+            state.ripples.splice(i, 1);
+          }
+        }
+
+        // 6. Cập nhật giọt nước tung tóe
+        for (let i = state.splashes.length - 1; i >= 0; i--) {
+          const s = state.splashes[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vy += s.gravity * dt;
+          s.life -= dt;
+          if (s.life <= 0) {
+            state.splashes.splice(i, 1);
+          }
+        }
+      }
+
+      // Vẽ toàn cảnh ao làng đồng quê Việt Nam lên Canvas
+      function render() {
+        const wb = getWaterBounds();
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        // 1. Nền bờ cỏ xanh mướt xung quanh ao
+        const bankGrad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+        bankGrad.addColorStop(0, "#65a30d");
+        bankGrad.addColorStop(0.25, "#4d7c0f");
+        bankGrad.addColorStop(1, "#365314");
+        ctx.fillStyle = bankGrad;
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        // Vẽ bụi tre xanh rì rào ở bờ trên
+        drawBambooGrove();
+
+        // Vẽ giỏ tre đựng cá đã úp nằm bên bờ ao góc trên phải
+        drawBambooBasketOnBank(wb);
+
+        // 2. Bờ đất & mặt nước ao làng xanh biếc
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(wb.left - 8, wb.top - 8, wb.right - wb.left + 16, wb.bottom - wb.top + 16, 34);
+        ctx.fillStyle = "#78350f"; // Viền bờ đất nâu
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.roundRect(wb.left, wb.top, wb.right - wb.left, wb.bottom - wb.top, 28);
+        const waterGrad = ctx.createRadialGradient(
+          canvasWidth * 0.5,
+          canvasHeight * 0.45,
+          30,
+          canvasWidth * 0.5,
+          canvasHeight * 0.55,
+          Math.max(canvasWidth, canvasHeight) * 0.72
+        );
+        waterGrad.addColorStop(0, "#2dd4bf");
+        waterGrad.addColorStop(0.45, "#0d9488");
+        waterGrad.addColorStop(0.85, "#115e59");
+        waterGrad.addColorStop(1, "#134e4a");
+        ctx.fillStyle = waterGrad;
+        ctx.fill();
+        ctx.clip();
+
+        // Gợn sóng lăn tăn nhẹ nhàng trên mặt ao
+        drawWaterShimmer(wb);
+
+        // 3. Vẽ đàn cá bơi dưới làn nước
+        for (const fish of state.fishes) {
+          drawPondFish(fish);
+        }
+
+        // 4. Vẽ lá sen, hoa sen & cụm bèo tây
+        drawLilyPads();
+        drawWaterHyacinths();
+
+        // 5. Vẽ vòng sóng lan tỏa
+        for (const r of state.ripples) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(r.x, r.y, r.radius, r.radius * 0.55, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(240, 253, 250, ${Math.max(0, r.alpha)})`;
+          ctx.lineWidth = r.lineWidth;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore(); // Kết thúc vùng clip mặt ao để bác nông dân & giọt nước nổi rõ
+
+        // 6. Vẽ nhân vật bác nông dân đội nón lá cầm nơm tre
+        drawFarmerWithNom();
+
+        // 7. Vẽ giọt nước tung tóe
+        for (const s of state.splashes) {
+          const alpha = Math.max(0, s.life / s.maxLife);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
+          ctx.fill();
+        }
+
+        if (!dom.resultModal.classList.contains("hidden") && state.activeCaughtFish) {
+          drawCaughtFishPreview(state.activeCaughtFish.species);
+        }
+      }
+
+      // Vẽ lũy tre xanh bên bờ ao
+      function drawBambooGrove() {
+        for (const b of state.bambooStalks) {
+          const sway = Math.sin(globalTime * 1.6 + b.swayOffset) * 3.5;
+          ctx.save();
+          ctx.strokeStyle = b.hue;
+          ctx.lineWidth = b.thickness;
+          ctx.lineCap = "round";
+
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.height + 12);
+          ctx.quadraticCurveTo(b.x + sway * 0.5, b.height * 0.5, b.x + sway, 4);
+          ctx.stroke();
+
+          // Đốt tre
+          ctx.strokeStyle = "#bef264";
+          ctx.lineWidth = 1.2;
+          for (let y = 18; y < b.height; y += 18) {
+            ctx.beginPath();
+            ctx.moveTo(b.x - b.thickness * 0.45, y);
+            ctx.lineTo(b.x + b.thickness * 0.45, y);
+            ctx.stroke();
+          }
+
+          // Lá tre xanh mảnh
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath();
+          ctx.ellipse(b.x + sway + 7, 14, 9, 2.6, 0.35, 0, Math.PI * 2);
+          ctx.ellipse(b.x + sway - 7, 22, 8, 2.4, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Vẽ giỏ tre đựng cá bên bờ ao (hiển thị số lượng cá đã gọi)
+      function drawBambooBasketOnBank(wb) {
+        const bx = wb.left + 44;
+        const by = Math.max(42, wb.top - 16);
+
+        ctx.save();
+        ctx.translate(bx, by);
+
+        // Bóng giỏ
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(0, 16, 22, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Thân giỏ tre đan
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -10);
+        ctx.quadraticCurveTo(-22, 4, -15, 15);
+        ctx.lineTo(15, 15);
+        ctx.quadraticCurveTo(22, 4, 14, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Nan đan chéo
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -2);
+        ctx.lineTo(14, 8);
+        ctx.moveTo(14, -2);
+        ctx.lineTo(-14, 8);
+        ctx.stroke();
+
+        // Miệng giỏ
+        ctx.fillStyle = "#451a03";
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 14, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Số lượng cá đã bỏ vào giỏ hiển thị ngay trên giỏ
+        if (state.basketNames.length > 0) {
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "800 11px 'Be Vietnam Pro', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`${state.basketNames.length}`, 0, 4);
+        }
+
+        ctx.restore();
+      }
+
+      // Vẽ gợn sóng ánh sáng uốn lượn liên tục trên mặt ao
+      function drawWaterShimmer(wb) {
+        ctx.save();
+        const waterWidth = wb.right - wb.left;
+        const waterHeight = wb.bottom - wb.top;
+
+        const drawWaveRow = (rowIndex, alpha, lineWidth, speed, amplitude) => {
+          const y = wb.top + ((rowIndex + 1) * waterHeight) / 7;
+          ctx.beginPath();
+          ctx.moveTo(wb.left - 20, y);
+
+          for (let x = wb.left - 20; x <= wb.right + 20; x += 8) {
+            const phase = x * 0.035 + globalTime * speed + rowIndex * 1.35;
+            const curveY = y + Math.sin(phase) * amplitude + Math.sin(phase * 0.47) * (amplitude * 0.35);
+            ctx.lineTo(x, curveY);
+          }
+
+          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.lineWidth = lineWidth;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.stroke();
+        };
+
+        // Hai nhịp sóng khác tốc độ tạo cảm giác mặt ao đang chảy mềm mại
+        for (let r = 0; r < 6; r++) {
+          drawWaveRow(r, r % 2 === 0 ? 0.22 : 0.13, r % 2 === 0 ? 1.8 : 1.2, 1.75 + r * 0.08, 3.2 + (r % 3));
+        }
+
+        // Vệt sáng phản chiếu lấp lánh len theo từng gợn nước
+        for (let r = 0; r < 4; r++) {
+          const y = wb.top + 46 + r * waterHeight * 0.18;
+          const shift = (globalTime * (28 + r * 4)) % (waterWidth * 0.55);
+          ctx.beginPath();
+          ctx.moveTo(wb.left + shift - 38, y);
+          ctx.quadraticCurveTo(wb.left + shift - 8, y - 5, wb.left + shift + 26, y);
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.16 - r * 0.018})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // Vẽ lá sen và hoa sen đồng quê
+      function drawLilyPads() {
+        for (const pad of state.lilyPads) {
+          const bob = Math.sin(globalTime * 2.34 + pad.bobOffset) * 2;
+          ctx.save();
+          ctx.translate(pad.x, pad.y + bob);
+          ctx.rotate(pad.angle + Math.sin(globalTime * 1.04 + pad.bobOffset) * 0.05);
+
+          ctx.fillStyle = "#16a34a";
+          ctx.strokeStyle = "#14532d";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, pad.radius, 0.22, Math.PI * 2 - 0.22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          if (pad.hasFlower) {
+            ctx.fillStyle = "#f472b6";
+            ctx.strokeStyle = "#be185d";
+            ctx.lineWidth = 1.2;
+            for (let p = 0; p < 6; p++) {
+              ctx.save();
+              ctx.rotate((p * Math.PI) / 3);
+              ctx.beginPath();
+              ctx.ellipse(0, -6, 4.2, 8.5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.restore();
+            }
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // Vẽ từng con cá nước ngọt Việt Nam (nhỏ gọn ~ 1/5 - 1/4 bác nông dân) + thẻ tên học sinh
+      function drawPondFish(fish) {
+        const facingRight = fish.vx >= 0;
+        const tailWag = Math.sin(fish.tailPhase) * 0.38;
+        const displayScale = fish.scale * 1.331;
+
+        ctx.save();
+        ctx.translate(fish.x, fish.y);
+
+        // Bóng cá dưới đáy nước
+        ctx.save();
+        ctx.translate(0, 10);
+        ctx.scale(facingRight ? displayScale : -displayScale, displayScale * 0.55);
+        ctx.fillStyle = "rgba(4, 47, 46, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 28, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Thân cá
+        ctx.save();
+        ctx.scale(facingRight ? displayScale : -displayScale, displayScale);
+        renderFishShape(ctx, fish.species, 1, tailWag, state.hideNames && !fish.trapped);
+        ctx.restore();
+
+        // Thẻ gỗ/tre ghi tên học sinh phía trên con cá
+        drawFishNameTag(fish);
+
+        ctx.restore();
+      }
+
+      // Hàm dựng hình dáng chi tiết 6 loài cá nước ngọt Việt Nam
+      function renderFishShape(c, species, scaleMul, tailWag, isShadowHidden) {
+        c.save();
+        c.scale(scaleMul, scaleMul);
+
+        const bodyLen = 30;
+        const bodyHeight = 30 * species.slimness;
+
+        const bodyFill = species.bodyColor;
+        const bellyFill = species.bellyColor;
+        const finFill = species.finColor;
+
+        // Đuôi cá
+        c.save();
+        c.translate(-bodyLen + 4, 0);
+        c.rotate(tailWag);
+        c.fillStyle = finFill;
+        c.beginPath();
+        if (species.id === "loc" || species.id === "tre") {
+          // Đuôi bo tròn đặc trưng cá lóc & cá trê
+          c.moveTo(0, -bodyHeight * 0.45);
+          c.quadraticCurveTo(-18, -bodyHeight * 0.75, -18, 0);
+          c.quadraticCurveTo(-18, bodyHeight * 0.75, 0, bodyHeight * 0.45);
+        } else {
+          // Đuôi xẻ thùy cá chép, rô đồng, diếc, trắm cỏ
+          c.moveTo(0, 0);
+          c.lineTo(-16, -11);
+          c.quadraticCurveTo(-11, 0, -16, 11);
+        }
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Vây lưng (Cá rô đồng có gai vây lưng sắc nhọn, cá lóc/trê vây lưng chạy dài)
+        c.fillStyle = finFill;
+        c.beginPath();
+        if (species.spikyDorsal) {
+          c.moveTo(-14, -bodyHeight + 2);
+          c.lineTo(-10, -bodyHeight - 7);
+          c.lineTo(-5, -bodyHeight - 1);
+          c.lineTo(0, -bodyHeight - 8);
+          c.lineTo(5, -bodyHeight - 1);
+          c.lineTo(10, -bodyHeight - 7);
+          c.lineTo(14, -bodyHeight + 2);
+        } else if (species.id === "loc" || species.id === "tre") {
+          c.moveTo(-22, -bodyHeight + 1);
+          c.quadraticCurveTo(-2, -bodyHeight - 7, 14, -bodyHeight + 1);
+        } else {
+          c.moveTo(-9, -bodyHeight + 2);
+          c.quadraticCurveTo(2, -bodyHeight - 10, 12, -bodyHeight + 3);
+        }
+        c.closePath();
+        c.fill();
+
+        // Vây bụng / vây hậu môn
+        c.beginPath();
+        c.moveTo(-6, bodyHeight - 2);
+        c.lineTo(-14, bodyHeight + 7);
+        c.lineTo(4, bodyHeight - 1);
+        c.closePath();
+        c.fill();
+
+        // Thân chính
+        c.fillStyle = bodyFill;
+        c.beginPath();
+        c.ellipse(0, 0, bodyLen, bodyHeight, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Bụng sáng màu
+        c.fillStyle = bellyFill;
+        c.beginPath();
+        c.ellipse(2, bodyHeight * 0.36, bodyLen * 0.78, bodyHeight * 0.45, 0, 0, Math.PI);
+        c.fill();
+
+        // Hoa văn vảy / đốm vằn đặc trưng từng loài cá Việt Nam
+        if (!isShadowHidden) {
+          c.strokeStyle = species.stripeColor;
+          c.fillStyle = species.stripeColor;
+          c.lineWidth = 1.8;
+          c.globalAlpha = 0.48;
+          if (species.id === "loc") {
+            // Đốm vằn đen nâu đặc trưng cá lóc (cá quả)
+            for (let sx = -16; sx <= 10; sx += 7) {
+              c.beginPath();
+              c.ellipse(sx, -bodyHeight * 0.25, 2.4, bodyHeight * 0.42, -0.25, 0, Math.PI * 2);
+              c.fill();
+            }
+          } else if (species.id === "ro" || species.id === "diec") {
+            // Sọc mờ & chấm sau mang cá rô đồng / rô phi
+            for (let sx = -12; sx <= 10; sx += 7) {
+              c.beginPath();
+              c.moveTo(sx, -bodyHeight * 0.65);
+              c.lineTo(sx - 2, bodyHeight * 0.5);
+              c.stroke();
+            }
+          } else if (species.id === "chep" || species.id === "tram") {
+            // Nắp mang & lớp vảy to ánh kim
+            c.beginPath();
+            c.arc(13, 0, bodyHeight * 0.74, Math.PI * 0.65, Math.PI * 1.35);
+            c.stroke();
+            c.beginPath();
+            c.arc(3, 0, bodyHeight * 0.62, Math.PI * 0.7, Math.PI * 1.3);
+            c.stroke();
+          }
+          c.globalAlpha = 1;
+        }
+
+        // Bộ râu đặc trưng: Cá trê có râu dài, cá chép có râu ngắn ở mép
+        if (species.whiskers === "long") {
+          c.strokeStyle = isShadowHidden ? "#042f2e" : "#1c1917";
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.moveTo(bodyLen - 2, 1);
+          c.quadraticCurveTo(bodyLen + 13, 4, bodyLen + 15, 13);
+          c.moveTo(bodyLen - 4, 3);
+          c.quadraticCurveTo(bodyLen + 8, 9, bodyLen + 7, 16);
+          c.stroke();
+        } else if (species.whiskers === "short") {
+          c.strokeStyle = finFill;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.moveTo(bodyLen - 2, 2);
+          c.quadraticCurveTo(bodyLen + 6, 6, bodyLen + 5, 10);
+          c.stroke();
+        }
+
+        // Mắt cá
+        const eyeX = species.flatHead ? bodyLen - 9 : bodyLen - 11;
+        const eyeY = species.flatHead ? -bodyHeight * 0.34 : -bodyHeight * 0.24;
+        c.fillStyle = isShadowHidden ? "#5eead4" : "#ffffff";
+        c.beginPath();
+        c.arc(eyeX, eyeY, 3.8, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = "#0f172a";
+        c.beginPath();
+        c.arc(eyeX + 0.8, eyeY, 2.0, 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+
+      // Vẽ biển tên học sinh gắn rõ nét phía trên mỗi con cá (hoặc biển "?" khi bật chế độ ẩn tên)
+      function drawFishNameTag(fish) {
+        const showSecret = state.hideNames && !fish.trapped;
+        const text = showSecret ? "❓ Bí mật" : fish.studentName;
+
+        ctx.save();
+        ctx.font = "700 12px 'Be Vietnam Pro', sans-serif";
+        const metrics = ctx.measureText(text);
+        const padX = 9;
+        const boxW = Math.min(156, metrics.width + padX * 2);
+        const boxH = 22;
+        const yOffset = -23;
+
+        // Dây nối nhỏ từ lưng cá lên biển tên
+        ctx.strokeStyle = "rgba(254, 243, 199, 0.82)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.lineTo(0, yOffset + boxH * 0.5);
+        ctx.stroke();
+
+        // Khung thẻ tre/gỗ
+        ctx.beginPath();
+        ctx.roundRect(-boxW / 2, yOffset - boxH / 2, boxW, boxH, 9);
+        if (showSecret) {
+          ctx.fillStyle = "rgba(19, 78, 74, 0.9)";
+          ctx.strokeStyle = "#5eead4";
+        } else {
+          ctx.fillStyle = "rgba(254, 243, 199, 0.96)";
+          ctx.strokeStyle = "#92400e";
+        }
+        ctx.lineWidth = 1.6;
+        ctx.fill();
+        ctx.stroke();
+
+        // Chữ tên học sinh
+        ctx.fillStyle = showSecret ? "#ccfbf1" : "#451a03";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 0, yOffset + 0.5, boxW - 10);
+        ctx.restore();
+      }
+      // Vẽ đám bèo tấm xanh li ti trôi nhẹ trên mặt ao
+      function drawWaterHyacinths() {
+        for (const hy of state.waterHyacinths) {
+          const bob = Math.sin(globalTime * 2.1 + hy.phase) * 1.6;
+          ctx.save();
+          ctx.translate(hy.x, hy.y + bob);
+
+          for (const dot of hy.dots) {
+            ctx.fillStyle = dot.r > 3 ? "#4ade80" : "#22c55e";
+            ctx.strokeStyle = "#15803d";
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.ellipse(dot.dx, dot.dy, dot.r, dot.r * 0.78, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // Vẽ nhân vật người đàn ông nông dân vạm vỡ, khỏe mạnh, quần nâu sắn đến đầu gối, cầm nơm tre cỡ lớn
+      function drawFarmerWithNom() {
+        const legSwing = Math.sin(farmer.walkPhase) * 7.5;
+        const bodyBob = Math.abs(Math.sin(farmer.walkPhase)) * 2.8;
+        const figureScale = canvasWidth < 600 ? 1.05 : 1.24; // Cao lớn vượt trội (~4-5 lần chiều dài con cá)
+
+        ctx.save();
+        ctx.translate(farmer.x, farmer.y);
+        ctx.scale(figureScale, figureScale);
+
+        // Vòng sóng nước quanh đôi bắp chân lội ao
+        ctx.strokeStyle = "rgba(224, 242, 254, 0.75)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(-7, 29, 10, 3.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(8, 29, 10, 3.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.scale(farmer.facing, 1);
+        ctx.translate(0, -bodyBob);
+
+        // --- ĐÔI CHÂN VẠM VỠ: QUẦN NÂU SẮN CAO ĐẾN ĐẦU GỐI LỘ BẮP CHÂN RÁM NẮNG SĂN CHẮC ---
+        const leftFootX = -8 - legSwing * 0.65;
+        const rightFootX = 8 + legSwing * 0.65;
+
+        // Bắp chân sau (rám nắng khỏe khoắn, ngập nhẹ cổ chân dưới nước)
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-6, 15);
+        ctx.lineTo(leftFootX, 28);
+        ctx.stroke();
+
+        // Bắp chân trước (cơ bắp săn chắc)
+        ctx.strokeStyle = "#c2621a";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(6, 15);
+        ctx.lineTo(rightFootX, 28);
+        ctx.stroke();
+
+        // Ống quần nâu sắn gọn đến đầu gối + gấu quần xắn dày
+        ctx.fillStyle = "#3f2312";
+        ctx.strokeStyle = "#231208";
+        ctx.lineWidth = 1.6;
+        // Ống quần sau
+        ctx.beginPath();
+        ctx.roundRect(-12, 4, 11, 13, 3);
+        ctx.fill();
+        ctx.stroke();
+        // Ống quần trước
+        ctx.beginPath();
+        ctx.roundRect(1, 4, 11, 13, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Nếp xắn gấu quần ngang đầu gối
+        ctx.fillStyle = "#5c341b";
+        ctx.beginPath();
+        ctx.roundRect(-12.5, 14, 12, 4, 2);
+        ctx.roundRect(0.5, 14, 12, 4, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // --- THÂN HÌNH VẠM VỠ, VAI RỘNG, NGỰC NỞ ---
+        // Bờ vai rộng & cơ ngực rám nắng
+        ctx.fillStyle = "#c2621a";
+        ctx.strokeStyle = "#7c2d12";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-16, -18);
+        ctx.lineTo(16, -18);
+        ctx.lineTo(12, 6);
+        ctx.lineTo(-12, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Áo bà ba nâu mở cúc gọn gàng để lộ cơ ngực vạm vỡ
+        ctx.fillStyle = "#6b3410";
+        ctx.strokeStyle = "#3b1a06";
+        ctx.lineWidth = 1.8;
+        // Vạt áo trái
+        ctx.beginPath();
+        ctx.moveTo(-16, -18);
+        ctx.lineTo(-3, -18);
+        ctx.lineTo(-4, 7);
+        ctx.lineTo(-13, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Vạt áo phải
+        ctx.beginPath();
+        ctx.moveTo(4, -18);
+        ctx.lineTo(16, -18);
+        ctx.lineTo(13, 7);
+        ctx.lineTo(4, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Đường cơ ngực săn chắc
+        ctx.strokeStyle = "#853d12";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-2, -10);
+        ctx.quadraticCurveTo(1, -7, 3, -10);
+        ctx.stroke();
+
+        // Khăn rằn quấn cổ gọn gàng
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-8, -18);
+        ctx.quadraticCurveTo(0, -14, 8, -18);
+        ctx.stroke();
+        ctx.strokeStyle = "#1e293b";
+        ctx.setLineDash([2, 2]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // --- ĐẦU & NÓN LÁ TRUYỀN THỐNG ---
+        ctx.fillStyle = "#c2621a";
+        ctx.beginPath();
+        ctx.arc(1, -26, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ánh mắt tập trung săn cá & nụ cười sảng khoái
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(5, -26, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#7c2d12";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(4, -23, 2.5, 0.1, Math.PI * 0.85);
+        ctx.stroke();
+
+        // Nón lá Việt Nam
+        ctx.fillStyle = "#fde047";
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(1, -45);
+        ctx.lineTo(-22, -28);
+        ctx.quadraticCurveTo(1, -24, 24, -28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Quai nón
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-6, -27);
+        ctx.quadraticCurveTo(1, -17, 7, -27);
+        ctx.stroke();
+
+        // --- HAI CÁNH TAY CƠ BẮP CẦM CHẮC CHIẾC NƠM TRE CỠ LỚN ---
+        const nomOffsetY = -farmer.nomLift * 26;
+        const nomTilt = farmer.nomLift * -0.24;
+
+        ctx.save();
+        ctx.translate(26, 7 + nomOffsetY);
+        ctx.rotate(nomTilt);
+
+        // Cánh tay sau cơ bắp nắm lấy thân/đỉnh nơm
+        ctx.strokeStyle = "#9a3412";
+        ctx.lineWidth = 6.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-14, -21 - nomOffsetY * 0.55);
+        ctx.quadraticCurveTo(-4, -18, 6, -12);
+        ctx.stroke();
+
+        // Chiếc nơm tre đan mắt cáo cỡ lớn
+        drawBambooNomMesh(ctx);
+
+        // Cánh tay trước cơ bắp cuồn cuộn nắm chặt miệng nơm
+        ctx.strokeStyle = "#c2621a";
+        ctx.lineWidth = 6.8;
+        ctx.beginPath();
+        ctx.moveTo(-20, -21 - nomOffsetY * 0.55);
+        ctx.quadraticCurveTo(-11, -14, -2, -17);
+        ctx.stroke();
+
+        // Bàn tay nắm chắc đỉnh nơm
+        ctx.fillStyle = "#c2621a";
+        ctx.beginPath();
+        ctx.arc(-1, -17, 3.6, 0, Math.PI * 2);
+        ctx.arc(6, -12, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // Vẽ chi tiết chiếc nơm tre truyền thống cỡ lớn
+      function drawBambooNomMesh(c) {
+        const topW = 9;
+        const botW = 23;
+        const topY = -19;
+        const botY = 23;
+
+        // Nền bán trong suốt để vẫn thấy rõ con cá vùng vẫy bên trong nơm
+        c.fillStyle = "rgba(217, 119, 6, 0.22)";
+        c.beginPath();
+        c.moveTo(-topW, topY);
+        c.lineTo(-botW, botY);
+        c.quadraticCurveTo(0, botY + 9, botW, botY);
+        c.lineTo(topW, topY);
+        c.closePath();
+        c.fill();
+
+        // Các nan tre dọc xòe hình nón
+        c.strokeStyle = "#b45309";
+        c.lineWidth = 1.7;
+        const ribs = 8;
+        for (let i = 0; i <= ribs; i++) {
+          const t = i / ribs;
+          const x1 = -topW + t * topW * 2;
+          const x2 = -botW + t * botW * 2;
+          c.beginPath();
+          c.moveTo(x1, topY);
+          c.lineTo(x2, botY + Math.sin(t * Math.PI) * 4.5);
+          c.stroke();
+        }
+
+        // Các đai tre ngang cố định nơm
+        c.strokeStyle = "#78350f";
+        c.lineWidth = 2;
+        [0.16, 0.55, 0.95].forEach((ratio) => {
+          const w = topW + (botW - topW) * ratio;
+          const y = topY + (botY - topY) * ratio;
+          c.beginPath();
+          c.ellipse(0, y, w, 4.5 + ratio * 3.2, 0, 0, Math.PI);
+          c.stroke();
+        });
+
+        // Miệng trên của nơm (tay cầm)
+        c.fillStyle = "#92400e";
+        c.beginPath();
+        c.ellipse(0, topY, topW, 4.5, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+
+      // Vòng lặp hoạt họa chính
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Lấy tọa độ chuột/chạm chuẩn xác trên Canvas
+      function getPointerPosOnCanvas(clientX, clientY) {
+        const rect = dom.canvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      // Gắn toàn bộ sự kiện người dùng
+      function bindEvents() {
+        // Trình duyệt chỉ cho phát âm sau một tương tác đầu tiên của người dùng
+        const startMusicAfterGesture = () => {
+          Music.start();
+          document.removeEventListener("pointerdown", startMusicAfterGesture);
+          document.removeEventListener("keydown", startMusicAfterGesture);
+        };
+        document.addEventListener("pointerdown", startMusicAfterGesture);
+        document.addEventListener("keydown", startMusicAfterGesture);
+
+        dom.closeToastBtn.addEventListener("click", () => {
+          dom.toastBar.classList.add("hidden");
+          if (toastTimerId) {
+            clearTimeout(toastTimerId);
+            toastTimerId = null;
+          }
+        });
+
+        dom.decreaseAnswerTimeBtn.addEventListener("click", () => {
+          changeAnswerTimeLimit(-ANSWER_TIME_STEP_SECONDS);
+        });
+        dom.increaseAnswerTimeBtn.addEventListener("click", () => {
+          changeAnswerTimeLimit(ANSWER_TIME_STEP_SECONDS);
+        });
+
+        // Kiểm tra câu trả lời ngắn khi bấm nút hoặc nhấn Enter
+        dom.checkShortAnswerBtn.addEventListener("click", evaluateShortAnswer);
+        dom.shortAnswerInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            evaluateShortAnswer();
+          }
+        });
+
+        dom.revealShortAnswerBtn.addEventListener("click", () => {
+          const q = state.currentQuestion;
+          if (!q || q.type !== "short") return;
+          dom.shortAnswerHintText.textContent = `Đáp án chuẩn: ${q.displayAnswer || (q.acceptedAnswers && q.acceptedAnswers[0]) || ""}`;
+          dom.shortAnswerHintWrap.classList.remove("hidden");
+        });
+
+        // Di chuyển chuột dọc bờ/lội ao theo con trỏ
+        dom.canvas.addEventListener("mousemove", (e) => {
+          if (farmer.action !== "idle" || state.randomHunt.active) return;
+          const pos = getPointerPosOnCanvas(e.clientX, e.clientY);
+          const wb = getWaterBounds();
+          farmer.targetX = Math.min(Math.max(pos.x, wb.left + 25), wb.right - 25);
+          farmer.targetY = Math.min(Math.max(pos.y - 14, wb.top - 8), wb.bottom - 20);
+        });
+
+        // Bấm chuột hoặc chạm màn hình vào 1 con cá bất kỳ (hoặc mặt ao) để ụp nơm
+        dom.canvas.addEventListener("pointerdown", (e) => {
+          if (state.randomHunt.active) return;
+          Sound.init();
+          const pos = getPointerPosOnCanvas(e.clientX, e.clientY);
+          const clickedFish = findFishAtPoint(pos.x, pos.y, 58);
+
+          if (clickedFish) {
+            commandFarmerSlam(clickedFish.x, clickedFish.y, clickedFish);
+          } else {
+            commandFarmerSlam(pos.x, pos.y, null);
+          }
+        });
+
+        // Nút "Úp ngẫu nhiên"
+        dom.randomCatchBtn.addEventListener("click", () => {
+          Sound.init();
+          startRandomHunt();
+        });
+
+        // Nút Ẩn / Hiện tên cá
+        dom.toggleHideNamesBtn.addEventListener("click", () => {
+          state.hideNames = !state.hideNames;
+          saveData();
+          syncToolbarUI();
+        });
+
+        // Nút đổi câu hỏi khác ngay trong bảng kết quả
+        if (dom.nextQuestionBtn) {
+          dom.nextQuestionBtn.addEventListener("click", () => {
+            if (state.answeredWrong) return;
+            loadQuestionForCaughtFish();
+          });
+        }
+
+        // Xác nhận kết quả câu hỏi mở hoặc đổi thử thách
+        if (dom.triggerOpenCorrectBtn) {
+          dom.triggerOpenCorrectBtn.addEventListener("click", () => {
+            markAnswerCorrect("🎉 Trả lời mở đã được giáo viên xác nhận đúng — bấm 'Loại khỏi ao' để gọi học sinh tiếp theo.");
+          });
+        }
+
+        if (dom.triggerOpenPenaltyBtn) {
+          dom.triggerOpenPenaltyBtn.addEventListener("click", () => {
+            if (state.answeredCorrectly) return;
+            markAnswerWrong("Câu trả lời chưa đúng! Cùng thực hiện thử thách vui nhé:");
+          });
+        }
+
+        if (dom.rerollPenaltyBtn) {
+          dom.rerollPenaltyBtn.addEventListener("click", () => {
+            assignRandomPenalty();
+            Sound.playWade();
+          });
+        }
+
+        // Nút bật/tắt chế độ không gọi trùng
+        if (dom.toggleNoRepeatBtn) {
+          dom.toggleNoRepeatBtn.addEventListener("click", () => {
+            state.noRepeat = !state.noRepeat;
+            saveData();
+            syncToolbarUI();
+            showToast(
+              state.noRepeat
+                ? "Đã bật chế độ Không trùng: cá đã gọi sẽ đưa vào giỏ tre."
+                : "Đã tắt chế độ Không trùng: có thể gọi lại học sinh bất kỳ."
+            );
+          });
+        }
+
+        // Nút reset lượt thả toàn bộ cá trong giỏ trở lại ao
+        if (dom.resetTurnBtn) {
+          dom.resetTurnBtn.addEventListener("click", () => {
+            state.basketNames = [];
+            state.activeCaughtFish = null;
+            saveData();
+            rebuildFishes();
+            showToast(`Đã thả toàn bộ cá của lớp ${state.currentClass} trở lại ao!`);
+          });
+        }
+
+        // Nút bật/tắt âm thanh
+        if (dom.soundBtn) {
+          dom.soundBtn.addEventListener("click", () => {
+            state.soundOn = !state.soundOn;
+            saveData();
+            syncToolbarUI();
+            if (state.soundOn) {
+              Sound.playWade();
+              Music.start();
+            } else {
+              Music.stop();
+            }
+          });
+        }
+
+        // Quản lý thư viện nhạc nền
+        if (dom.musicBtn && dom.musicFileInput) {
+          dom.musicBtn.addEventListener("click", () => {
+            dom.musicModal.classList.remove("hidden");
+            dom.musicModal.classList.add("flex");
+          });
+
+          dom.closeMusicModalBtn.addEventListener("click", () => {
+            dom.musicModal.classList.add("hidden");
+            dom.musicModal.classList.remove("flex");
+          });
+          dom.musicModal.addEventListener("click", (event) => {
+            if (event.target === dom.musicModal) {
+              dom.musicModal.classList.add("hidden");
+              dom.musicModal.classList.remove("flex");
+            }
+          });
+          dom.addMusicBtn.addEventListener("click", () => dom.musicFileInput.click());
+
+          dom.musicFileInput.addEventListener("change", async () => {
+            const files = Array.from(dom.musicFileInput.files || []);
+            if (!files.length) return;
+            const validFiles = files.filter((file) =>
+              file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|aac)$/i.test(file.name)
+            );
+            if (validFiles.length !== files.length) {
+              showToast("Đã bỏ qua file không phải âm thanh; các file hợp lệ sẽ được lưu.");
+            }
+            if (validFiles.length) {
+              try {
+                await Music.addFiles(validFiles);
+              } catch (error) {
+                showToast(error.message || "Không thể lưu các bài nhạc đã chọn.");
+              }
+            }
+            dom.musicFileInput.value = "";
+          });
+        }
+
+        // Nút toàn màn hình
+        if (dom.fullscreenBtn) {
+          dom.fullscreenBtn.addEventListener("click", async () => {
+            try {
+              if (!document.fullscreenElement) {
+                if (!document.documentElement.requestFullscreen) {
+                  showToast("Trình duyệt không hỗ trợ chế độ toàn màn hình.");
+                  return;
+                }
+                await document.documentElement.requestFullscreen();
+              } else {
+                if (!document.exitFullscreen) {
+                  showToast("Không thể thoát chế độ toàn màn hình trong trình duyệt này.");
+                  return;
+                }
+                await document.exitFullscreen();
+              }
+            } catch (error) {
+              showToast(error.message || "Không thể chuyển đổi chế độ toàn màn hình.");
+            }
+          });
+        }
+
+        document.addEventListener("fullscreenchange", () => {
+          if (dom.fullscreenIcon) {
+            dom.fullscreenIcon.textContent = document.fullscreenElement ? "🗗" : "⛶";
+          }
+          resizeCanvas();
+        });
+
+        // Trả lời sai: hoàn thành thử thách rồi trả cá về ao
+        dom.putInBasketBtn.addEventListener("click", () => {
+          const fish = state.activeCaughtFish;
+          closeResultModal();
+          if (!fish) return;
+
+          fish.trapped = false;
+          fish.panicTimer = 1.0;
+          const ang = Math.random() * Math.PI * 2;
+          fish.vx = Math.cos(ang) * 130;
+          fish.vy = Math.sin(ang) * 130;
+          state.activeCaughtFish = null;
+          state.currentQuestion = null;
+          showToast(`Đã hoàn thành thử thách vui. Cá "${fish.studentName}" trở lại ao!`);
+        });
+
+        // Trả lời đúng: loại cá khỏi ao và đưa vào giỏ đã gọi
+        dom.releaseFishBtn.addEventListener("click", () => {
+          if (!state.answeredCorrectly) {
+            showToast("Học sinh chưa được xác nhận trả lời đúng!");
+            dom.questionFeedback.className =
+              "rounded-xl px-3 py-2 text-xs sm:text-sm font-bold bg-amber-100 text-amber-950 border border-amber-500";
+            dom.questionFeedback.textContent = "Vui lòng kiểm tra đáp án hoặc giáo viên xác nhận câu trả lời đúng trước.";
+            dom.questionFeedback.classList.remove("hidden");
+            return;
+          }
+
+          const fish = state.activeCaughtFish;
+          closeResultModal();
+          if (!fish) return;
+
+          if (!state.basketNames.includes(fish.studentName)) {
+            state.basketNames.push(fish.studentName);
+          }
+          saveData();
+          state.activeCaughtFish = null;
+          state.currentQuestion = null;
+          rebuildFishes();
+          showToast(`Trả lời đúng! Cá "${fish.studentName}" đã loại khỏi ao!`);
+        });
+
+        // Modal quản lý ngân hàng câu hỏi
+        const hideQuizModal = () => {
+          dom.quizModal.classList.add("hidden");
+          dom.quizModal.classList.remove("flex");
+        };
+
+        dom.openQuizBtn.addEventListener("click", () => {
+          dom.quizTextarea.value = formatQuestionsForEditor(state.questions);
+          dom.quizModalCountLabel.textContent = state.questions.length;
+          dom.quizWarning.classList.add("hidden");
+          dom.quizModal.classList.remove("hidden");
+          dom.quizModal.classList.add("flex");
+          dom.quizTextarea.focus();
+        });
+        dom.aiQuizApiKeyInput.addEventListener("change", saveGeminiApiKey);
+
+        dom.aiQuizSettingsBtn.addEventListener("click", () => {
+          const isExpanded = dom.aiQuizSettingsBtn.getAttribute("aria-expanded") === "true";
+          dom.aiQuizSettingsBtn.setAttribute("aria-expanded", String(!isExpanded));
+          dom.aiQuizSettingsPanel.classList.toggle("hidden", isExpanded);
+        });
+
+        dom.closeQuizBtn.addEventListener("click", hideQuizModal);
+        dom.cancelQuizBtn.addEventListener("click", hideQuizModal);
+
+        dom.quizTextarea.addEventListener("input", () => {
+          dom.quizModalCountLabel.textContent = parseQuestions(dom.quizTextarea.value).length;
+        });
+
+        // Tải file mẫu câu hỏi (.txt)
+        dom.downloadSampleQuizBtn.addEventListener("click", () => {
+          const sampleContent =
+            "# FILE MẪU CÂU HỎI TRÒ CHƠI LUCKY FISH CLASSROOM\n" +
+            "# Dạng 1 - Trắc nghiệm ABCD: ABCD | Câu hỏi | Đáp án A | Đáp án B | Đáp án C | Đáp án D | Đáp án đúng (A/B/C/D)\n" +
+            "# Dạng 2 - Đúng / Sai: DS | Câu hỏi | Đúng hoặc Sai\n" +
+            "# Dạng 3 - Trả lời ngắn: NGAN | Câu hỏi | Đáp án đúng | Gợi ý (không bắt buộc)\n\n" +
+            formatQuestionsForEditor(SAMPLE_QUESTIONS) +
+            "\n";
+          const blob = new Blob([sampleContent], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "mau-cau-hoi-up-ca.txt";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("Đã tải file mẫu 'mau-cau-hoi-up-ca.txt'!");
+        });
+
+        // Up file câu hỏi từ máy tính (.txt, .csv, .json)
+        dom.uploadQuizFileInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const content = String(ev.target && ev.target.result ? ev.target.result : "");
+            const parsedFromFile = parseQuestions(content);
+            if (parsedFromFile.length === 0) {
+              dom.quizWarning.textContent = "Không đọc được câu hỏi hợp lệ từ file đã chọn. Hãy kiểm tra lại định dạng mẫu.";
+              dom.quizWarning.classList.remove("hidden");
+            } else {
+              dom.quizTextarea.value = formatQuestionsForEditor(parsedFromFile);
+              dom.quizModalCountLabel.textContent = parsedFromFile.length;
+              dom.quizWarning.classList.add("hidden");
+              showToast(`Đã nạp ${parsedFromFile.length} câu hỏi từ file "${file.name}"!`);
+            }
+            dom.uploadQuizFileInput.value = "";
+          };
+          reader.onerror = () => {
+            dom.quizWarning.textContent = "Có lỗi khi đọc file. Vui lòng thử lại.";
+            dom.quizWarning.classList.remove("hidden");
+            dom.uploadQuizFileInput.value = "";
+          };
+          reader.readAsText(file, "utf-8");
+        });
+
+        dom.loadSampleQuizBtn.addEventListener("click", () => {
+          dom.quizTextarea.value = formatQuestionsForEditor(SAMPLE_QUESTIONS);
+          dom.quizModalCountLabel.textContent = SAMPLE_QUESTIONS.length;
+          dom.quizWarning.classList.add("hidden");
+        });
+
+        dom.generateAiQuizBtn.addEventListener("click", async () => {
+          const apiKey = dom.aiQuizApiKeyInput.value.trim();
+          const enteredModel = dom.aiQuizModelInput.value.trim();
+          const model = enteredModel === "gemini-3.6" ? "gemini-3.6-flash" : enteredModel;
+          const topic = dom.aiQuizTopicInput.value.trim();
+          const questionsPerType = Number(dom.aiQuizCountInput.value);
+          const selectedTypes = [];
+          if (dom.aiQuizTypeAbcd.checked) selectedTypes.push("abcd");
+          if (dom.aiQuizTypeTf.checked) selectedTypes.push("tf");
+          if (dom.aiQuizTypeShort.checked) selectedTypes.push("short");
+          dom.quizWarning.classList.add("hidden");
+          dom.aiQuizModelInput.value = model;
+
+          if (selectedTypes.length === 0) {
+            dom.quizWarning.textContent = "Hãy tích chọn ít nhất một dạng câu hỏi muốn soạn.";
+            dom.quizWarning.classList.remove("hidden");
+            return;
+          }
+          if (!apiKey) {
+            dom.quizWarning.textContent = "Vui lòng nhập Google Gemini API key.";
+            dom.quizWarning.classList.remove("hidden");
+            return;
+          }
+          if (!model) {
+            dom.quizWarning.textContent = "Vui lòng nhập Gemini model ID.";
+            dom.quizWarning.classList.remove("hidden");
+            return;
+          }
+          if (!topic) {
+            dom.quizWarning.textContent = "Vui lòng nhập chủ đề hoặc khối lớp cần soạn câu hỏi.";
+            dom.quizWarning.classList.remove("hidden");
+            return;
+          }
+          if (!Number.isInteger(questionsPerType) || questionsPerType < 1 || questionsPerType > 10) {
+            dom.quizWarning.textContent = "Số câu mỗi dạng phải là số nguyên từ 1 đến 10.";
+            dom.quizWarning.classList.remove("hidden");
+            return;
+          }
+
+          const originalButtonText = dom.generateAiQuizBtn.textContent;
+          dom.generateAiQuizBtn.disabled = true;
+          dom.generateAiQuizBtn.textContent = "⏳ Đang soạn...";
+          saveGeminiApiKey();
+          try {
+            const questions = await requestGeminiQuestions(apiKey, model, topic, selectedTypes, questionsPerType);
+            dom.quizTextarea.value = formatQuestionsForEditor(questions);
+            dom.quizModalCountLabel.textContent = String(questions.length);
+            showToast(
+              `Gemini đã soạn ${questions.length} câu theo dạng đã chọn. Kiểm tra nội dung rồi bấm “Lưu Bộ Câu Hỏi” để sử dụng.`
+            );
+          } catch (error) {
+            dom.quizWarning.textContent =
+              error && error.message
+                ? `Không thể soạn câu hỏi bằng Gemini: ${error.message}`
+                : "Không thể kết nối Gemini. Vui lòng kiểm tra mạng, API key và thử lại.";
+            dom.quizWarning.classList.remove("hidden");
+          } finally {
+            dom.generateAiQuizBtn.disabled = false;
+            dom.generateAiQuizBtn.textContent = originalButtonText;
+          }
+        });
+
+        dom.clearQuizBtn.addEventListener("click", () => {
+          dom.quizTextarea.value = "";
+          dom.quizModalCountLabel.textContent = "0";
+        });
+
+        dom.saveQuizBtn.addEventListener("click", () => {
+          const parsedQ = parseQuestions(dom.quizTextarea.value);
+          if (parsedQ.length === 0) {
+            dom.quizWarning.textContent = "Vui lòng nhập câu hỏi, up file, nạp câu mẫu hoặc tạo câu hỏi bằng AI.";
+            dom.quizWarning.classList.remove("hidden");
+            return;
+          }
+          state.questions = parsedQ;
+          state.correctlyAnsweredQuestions.clear();
+          saveData();
+          syncToolbarUI();
+          hideQuizModal();
+          showToast(`Đã lưu ${parsedQ.length} câu hỏi (ABCD / Đúng-Sai / Trả lời ngắn)!`);
+        });
+
+        // Modal quản lý danh sách học sinh theo lớp
+        let editingClassName = state.currentClass;
+
+        const openRosterForClass = (clsName) => {
+          editingClassName = clsName;
+          populateClassSelect(editingClassName);
+          const clsData = state.classes[editingClassName] || { students: [], basketNames: [] };
+          dom.rosterTextarea.value = (clsData.students || []).join("\n");
+          dom.modalCountLabel.textContent = (clsData.students || []).length;
+          dom.rosterWarning.classList.add("hidden");
+        };
+
+        dom.openRosterBtn.addEventListener("click", () => {
+          openRosterForClass(state.currentClass);
+          dom.newClassNameInput.value = "";
+          dom.rosterModal.classList.remove("hidden");
+          dom.rosterModal.classList.add("flex");
+          dom.rosterTextarea.focus();
+        });
+
+        dom.classSelect.addEventListener("change", () => {
+          // Lưu tạm nội dung đang sửa của lớp trước khi chuyển sang lớp mới
+          const draftStudents = parseRoster(dom.rosterTextarea.value);
+          if (draftStudents.length > 0 && state.classes[editingClassName]) {
+            const validSet = new Set(draftStudents);
+            state.classes[editingClassName] = {
+              students: draftStudents,
+              basketNames: (state.classes[editingClassName].basketNames || []).filter((n) => validSet.has(n))
+            };
+          }
+
+          const selectedClass = dom.classSelect.value;
+          if (!state.classes[selectedClass]) return;
+
+          state.currentClass = selectedClass;
+          syncActiveClassFromStore();
+          saveData();
+          state.activeCaughtFish = null;
+          rebuildFishes();
+          dom.currentClassBadge.textContent = state.currentClass;
+          dom.totalStudentsBadge.textContent = state.students.length;
+          dom.inPondStat.textContent = Math.max(0, state.students.length - state.basketNames.length);
+          dom.inBasketStat.textContent = state.basketNames.length;
+          openRosterForClass(selectedClass);
+        });
+
+        dom.addClassBtn.addEventListener("click", () => {
+          const rawNew = dom.newClassNameInput.value.trim();
+          if (!rawNew) {
+            dom.rosterWarning.textContent = "Vui lòng nhập tên lớp mới (ví dụ: 5B, 6A1...).";
+            dom.rosterWarning.classList.remove("hidden");
+            return;
+          }
+          if (state.classes[rawNew]) {
+            dom.rosterWarning.textContent = `Lớp "${rawNew}" đã tồn tại!`;
+            dom.rosterWarning.classList.remove("hidden");
+            return;
+          }
+          state.classes[rawNew] = {
+            students: [],
+            basketNames: []
+          };
+          state.currentClass = rawNew;
+          syncActiveClassFromStore();
+          dom.newClassNameInput.value = "";
+          saveData();
+          rebuildFishes();
+          openRosterForClass(rawNew);
+          showToast(`Đã tạo lớp "${rawNew}" với danh sách học sinh trống. Hãy nhập tên rồi lưu!`);
+        });
+
+        dom.deleteClassBtn.addEventListener("click", () => {
+          const allClasses = Object.keys(state.classes);
+          if (allClasses.length <= 1) {
+            dom.rosterWarning.textContent = "Phải giữ lại ít nhất 1 lớp học!";
+            dom.rosterWarning.classList.remove("hidden");
+            return;
+          }
+          delete state.classes[editingClassName];
+          const remaining = Object.keys(state.classes);
+          const nextCls = remaining[0];
+          if (state.currentClass === editingClassName) {
+            state.currentClass = nextCls;
+            syncActiveClassFromStore();
+            state.fishes = [];
+            rebuildFishes();
+          }
+          saveData();
+          openRosterForClass(nextCls);
+          showToast(`Đã xóa lớp và chuyển sang lớp ${nextCls}!`);
+        });
+
+        const hideRosterModal = () => {
+          dom.rosterModal.classList.add("hidden");
+          dom.rosterModal.classList.remove("flex");
+        };
+
+        dom.closeRosterBtn.addEventListener("click", hideRosterModal);
+        dom.cancelRosterBtn.addEventListener("click", hideRosterModal);
+
+        dom.rosterTextarea.addEventListener("input", () => {
+          const liveCount = parseRoster(dom.rosterTextarea.value).length;
+          dom.modalCountLabel.textContent = liveCount;
+          dom.modalCountLabel.animate(
+            [{ transform: "scale(1)" }, { transform: "scale(1.28)", color: "#16a34a" }, { transform: "scale(1)", color: "#b91c1c" }],
+            { duration: 260, easing: "ease-out" }
+          );
+        });
+
+        dom.load25SampleBtn.addEventListener("click", () => {
+          dom.rosterTextarea.value = SAMPLE_25_STUDENTS.join("\n");
+          dom.modalCountLabel.textContent = SAMPLE_25_STUDENTS.length;
+          dom.modalCountLabel.animate(
+            [{ transform: "scale(1)" }, { transform: "scale(1.28)", color: "#16a34a" }, { transform: "scale(1)", color: "#b91c1c" }],
+            { duration: 260, easing: "ease-out" }
+          );
+          dom.rosterWarning.classList.add("hidden");
+        });
+
+        dom.clearTextareaBtn.addEventListener("click", () => {
+          dom.rosterTextarea.value = "";
+          dom.modalCountLabel.textContent = "0";
+          dom.modalCountLabel.animate(
+            [{ transform: "scale(1)" }, { transform: "scale(1.28)", color: "#dc2626" }, { transform: "scale(1)", color: "#b91c1c" }],
+            { duration: 260, easing: "ease-out" }
+          );
+        });
+
+        dom.saveRosterBtn.addEventListener("click", () => {
+          const parsed = parseRoster(dom.rosterTextarea.value);
+          if (parsed.length === 0) {
+            dom.rosterWarning.textContent = "Vui lòng nhập ít nhất 1 tên học sinh cho lớp này.";
+            dom.rosterWarning.classList.remove("hidden");
+            return;
+          }
+
+          const validSet = new Set(parsed);
+          const prevBasket = (state.classes[editingClassName] && state.classes[editingClassName].basketNames) || [];
+          state.classes[editingClassName] = {
+            students: parsed,
+            basketNames: prevBasket.filter((n) => validSet.has(n))
+          };
+
+          const classChanged = state.currentClass !== editingClassName;
+          state.currentClass = editingClassName;
+          syncActiveClassFromStore();
+          state.activeCaughtFish = null;
+          if (classChanged) {
+            state.fishes = [];
+          }
+
+          saveData();
+          rebuildFishes();
+          syncToolbarUI();
+          hideRosterModal();
+          showToast(`Đã lưu lớp ${state.currentClass} (${parsed.length} học sinh) và thả cá xuống ao!`);
+        });
+
+        window.addEventListener("resize", resizeCanvas);
+      }
+
+      // Khởi động trò chơi sau khi trang tải xong
+      window.addEventListener("load", () => {
+        loadData();
+        loadGeminiApiKey();
+        resizeCanvas();
+        rebuildFishes();
+        bindEvents();
+        Music.libraryReady = Music.loadLibrary().catch((error) => {
+          showToast(error.message || "Không thể tải thư viện nhạc.");
+          return null;
+        });
+        requestAnimationFrame(gameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
